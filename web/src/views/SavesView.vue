@@ -19,7 +19,7 @@ import UiToolbar from '@/components/ui/UiToolbar.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/ui/IconAction.vue';
-import { Input } from '@/components/ui/input';
+import UiFloatingSearch from '@/components/ui/UiFloatingSearch.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import SavedMapDialog from '@/components/rooms/SavedMapDialog.vue';
 import {
@@ -151,84 +151,88 @@ async function remove(item) {
 
 <template>
   <UiCard flush fill>
-    <UiToolbar aria-label="存档工具栏" leading-class="min-w-full flex-wrap lg:min-w-0">
-      <Input class="min-w-32 max-w-64 flex-1" aria-label="搜索存档" placeholder="搜索存档、房间或分片" :model-value="table.atoms.globalFilter.get() ?? ''" @update:model-value="table.setGlobalFilter" />
-      <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">共 {{ items.length }} 个存档（{{ fmtSize(totalSize) }}）</Badge>
-      <Badge v-if="orphans.length" variant="outline" class="shrink-0 whitespace-nowrap text-muted-foreground">孤儿存档 {{ orphans.length }} 个（{{ fmtSize(orphanSize) }}）</Badge>
-      <IconAction v-if="root" variant="ghost" class="text-muted-foreground" icon="folder" label="复制存档根目录" :tip="root" @click="copyRoot" />
-      <template #actions>
-        <SavedMapDialog />
-        <IconAction variant="outline" icon="refresh" label="刷新" :disabled="loading" @click="load" />
-      </template>
-    </UiToolbar>
+    <div data-slot="page-scroll" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="存档列表">
+      <UiToolbar aria-label="存档工具栏" leading-class="overflow-hidden">
+        <template #default="{ width }">
+          <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">共 {{ items.length }} 个存档<template v-if="width >= 560">（{{ fmtSize(totalSize) }}）</template></Badge>
+          <Badge v-if="orphans.length && width >= 480" variant="outline" class="shrink-0 whitespace-nowrap text-muted-foreground">{{ width >= 660 ? `孤儿存档 ${orphans.length} 个（${fmtSize(orphanSize)}）` : `孤儿 ${orphans.length}` }}</Badge>
+          <IconAction v-if="root" variant="ghost" class="shrink-0 text-muted-foreground" icon="folder" label="复制存档根目录" :tip="root" @click="copyRoot" />
+        </template>
+        <template #actions>
+          <SavedMapDialog />
+          <IconAction variant="outline" icon="refresh" label="刷新" :disabled="loading" @click="load" />
+        </template>
+      </UiToolbar>
 
-    <div data-slot="page-scroll" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="存档列表">
-      <div class="grid min-w-0 gap-4">
-        <div class="min-w-0 overflow-hidden rounded-md border" :aria-busy="loading">
-          <Table class="min-w-[760px]">
-            <TableCaption class="sr-only">存档列表</TableCaption>
-            <TableHeader>
-              <TableRow v-for="group in table.getHeaderGroups()" :key="group.id">
-                <TableHead
-                  v-for="header in group.headers"
-                  :key="header.id"
-                  :class="header.column.id === 'actions' ? 'text-right' : ''"
-                  :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending'
-                    : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
-                >
-                  <Button
-                    v-if="header.column.getCanSort()"
-                    variant="ghost" size="sm" class="-ml-2"
-                    @click="header.column.toggleSorting()"
+      <div class="px-panel pb-16 pt-related">
+        <div class="grid min-w-0 gap-4">
+          <div class="min-w-0 overflow-hidden rounded-md border" :aria-busy="loading">
+            <Table class="min-w-[760px]">
+              <TableCaption class="sr-only">存档列表</TableCaption>
+              <TableHeader>
+                <TableRow v-for="group in table.getHeaderGroups()" :key="group.id">
+                  <TableHead
+                    v-for="header in group.headers"
+                    :key="header.id"
+                    :class="header.column.id === 'actions' ? 'text-right' : ''"
+                    :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending'
+                      : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
                   >
-                    <FlexRender :header="header" />
-                    <span aria-hidden="true">{{ header.column.getIsSorted() === 'asc' ? '↑' : header.column.getIsSorted() === 'desc' ? '↓' : '↕' }}</span>
-                  </Button>
-                  <FlexRender v-else :header="header" />
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-if="loading && !items.length">
-                <TableCell :colspan="columns.length" class="p-0">
-                  <div role="status" aria-label="加载中" class="divide-y divide-border">
-                    <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 px-3 py-3">
-                      <Skeleton class="h-4 w-28" />
-                      <Skeleton class="h-4 w-24" />
-                      <Skeleton class="h-4 w-24" />
-                      <Skeleton class="h-4 w-16" />
-                      <Skeleton class="h-4 w-32" />
-                      <Skeleton class="size-7 shrink-0 rounded-md" />
+                    <Button
+                      v-if="header.column.getCanSort()"
+                      variant="ghost" size="sm" class="-ml-2"
+                      @click="header.column.toggleSorting()"
+                    >
+                      <FlexRender :header="header" />
+                      <span aria-hidden="true">{{ header.column.getIsSorted() === 'asc' ? '↑' : header.column.getIsSorted() === 'desc' ? '↓' : '↕' }}</span>
+                    </Button>
+                    <FlexRender v-else :header="header" />
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-if="loading && !items.length">
+                  <TableCell :colspan="columns.length" class="p-0">
+                    <div role="status" aria-label="加载中" class="divide-y divide-border">
+                      <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 px-3 py-3">
+                        <Skeleton class="h-4 w-28" />
+                        <Skeleton class="h-4 w-24" />
+                        <Skeleton class="h-4 w-24" />
+                        <Skeleton class="h-4 w-16" />
+                        <Skeleton class="h-4 w-32" />
+                        <Skeleton class="size-7 shrink-0 rounded-md" />
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-              </TableRow>
-              <TableEmpty v-else-if="loadError" :colspan="columns.length">
-                <span role="alert" class="text-destructive">读取失败：{{ loadError }}</span>
-              </TableEmpty>
-              <template v-else-if="table.getRowModel().rows.length">
-                <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
-                  <TableCell
-                    v-for="cell in row.getAllCells()" :key="cell.id"
-                    :class="cell.column.id === 'actions' ? 'text-right' : cell.column.id === 'size' ? 'font-mono tabular-nums' : ''"
-                  >
-                    <FlexRender :cell="cell" />
                   </TableCell>
                 </TableRow>
-              </template>
-              <TableEmpty v-else :colspan="columns.length">
-                {{ items.length ? '没有匹配的存档' : '磁盘上还没有任何存档' }}
-              </TableEmpty>
-            </TableBody>
-          </Table>
-        </div>
+                <TableEmpty v-else-if="loadError" :colspan="columns.length">
+                  <span role="alert" class="text-destructive">读取失败：{{ loadError }}</span>
+                </TableEmpty>
+                <template v-else-if="table.getRowModel().rows.length">
+                  <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
+                    <TableCell
+                      v-for="cell in row.getAllCells()" :key="cell.id"
+                      :class="cell.column.id === 'actions' ? 'text-right' : cell.column.id === 'size' ? 'font-mono tabular-nums' : ''"
+                    >
+                      <FlexRender :cell="cell" />
+                    </TableCell>
+                  </TableRow>
+                </template>
+                <TableEmpty v-else :colspan="columns.length">
+                  {{ items.length ? '没有匹配的存档' : '磁盘上还没有任何存档' }}
+                </TableEmpty>
+              </TableBody>
+            </Table>
+          </div>
 
-        <nav v-if="!loadError && items.length" aria-label="存档分页" class="flex flex-wrap items-center justify-end gap-2">
-          <span class="mr-2 text-sm text-muted-foreground" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
-          <IconAction variant="outline" icon="chevron" icon-class="rotate-180" label="上一页" :disabled="!table.getCanPreviousPage()" @click="table.previousPage()" />
-          <IconAction variant="outline" icon="chevron" label="下一页" :disabled="!table.getCanNextPage()" @click="table.nextPage()" />
-        </nav>
+          <nav v-if="!loadError && items.length" aria-label="存档分页" class="flex flex-wrap items-center justify-end gap-2">
+            <span class="mr-2 text-sm text-muted-foreground" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
+            <IconAction variant="outline" icon="chevron" icon-class="rotate-180" label="上一页" :disabled="!table.getCanPreviousPage()" @click="table.previousPage()" />
+            <IconAction variant="outline" icon="chevron" label="下一页" :disabled="!table.getCanNextPage()" @click="table.nextPage()" />
+          </nav>
+        </div>
       </div>
     </div>
+    <UiFloatingSearch :model-value="table.atoms.globalFilter.get() ?? ''" label="搜索存档" placeholder="搜索存档、房间或分片" @update:model-value="table.setGlobalFilter" />
   </UiCard>
 </template>

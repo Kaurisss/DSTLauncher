@@ -131,25 +131,29 @@ async function onRemove(id) {
       </div>
 
       <UiCard v-else key="list" flush fill>
-        <UiToolbar aria-label="房间工具栏" leading-class="flex-none">
-          <Badge variant="secondary" class="whitespace-nowrap tabular-nums">共 {{ rooms.list.length }} 个房间</Badge>
-          <template #actions>
-            <RoomProfilesDialog @created="onProfileCreated" />
-            <MigrationDialog />
-            <IconAction id="new-room-button" show-label="sm" icon="plus" label="新建房间" :disabled="preparing" @click="openEditor()" />
-            <IconAction variant="outline" show-label="sm" icon="upload" label="上传存档" @click="openUpload()" />
-            <IconAction variant="outline" icon="refresh" label="刷新" @click="reload" />
-          </template>
-        </UiToolbar>
-        <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="房间列表">
-          <RoomGrid
-            :rooms="rooms.list"
-            :current-id="rooms.currentId"
-            @select="onSelect"
-            @edit="openEditor"
-            @remove="onRemove"
-            @upload="openUpload"
-          />
+        <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="房间列表">
+          <UiToolbar aria-label="房间工具栏" leading-class="flex-none overflow-hidden">
+            <template #default="{ width }">
+              <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">{{ width >= 560 ? `共 ${rooms.list.length} 个房间` : `${rooms.list.length} 房间` }}</Badge>
+            </template>
+            <template #actions="{ width }">
+              <RoomProfilesDialog @created="onProfileCreated" />
+              <MigrationDialog />
+              <IconAction id="new-room-button" :show-label="width >= 520" icon="plus" label="新建房间" :disabled="preparing" @click="openEditor()" />
+              <IconAction variant="outline" :show-label="width >= 720" icon="upload" label="上传存档" @click="openUpload()" />
+              <IconAction variant="outline" icon="refresh" label="刷新" @click="reload" />
+            </template>
+          </UiToolbar>
+          <div class="px-panel pb-panel pt-related">
+            <RoomGrid
+              :rooms="rooms.list"
+              :current-id="rooms.currentId"
+              @select="onSelect"
+              @edit="openEditor"
+              @remove="onRemove"
+              @upload="openUpload"
+            />
+          </div>
         </div>
       </UiCard>
     </Transition>

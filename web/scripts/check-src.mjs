@@ -125,7 +125,8 @@ const CUSTOM_UI_FILES = new Set([
   'src/components/ui/UiCard.vue',
   'src/components/ui/UiProgress.vue',
   'src/components/ui/UiToolbar.vue',
-  'src/components/ui/UiToolbarFilters.vue',
+  'src/components/ui/UiFloatingSearch.vue',
+  'src/components/ui/UiOutline.vue',
 ]);
 
 const PALETTE_CLASS_RE = /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)(?:\/\d+)?\b/g;

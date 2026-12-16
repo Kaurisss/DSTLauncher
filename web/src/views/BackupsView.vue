@@ -111,44 +111,48 @@ function exportSave(name) {
 
 <template>
   <UiCard flush fill>
-    <UiToolbar aria-label="备份工具栏">
-      <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">共 {{ items.length }} 个备份</Badge>
-      <Tooltip v-if="backupDir">
-        <TooltipTrigger as-child><code class="min-w-0 truncate bg-transparent p-0 text-xs text-muted-foreground" tabindex="0" aria-label="备份目录">{{ backupDir }}</code></TooltipTrigger>
-        <TooltipContent class="max-w-sm break-all">{{ backupDir }}</TooltipContent>
-      </Tooltip>
-      <template #actions>
-        <IconAction variant="outline" show-label="lg" icon="plug" label="异地备份设置" text="异地备份" @click="ui.openSettings('maintenance')" />
-        <RollbackDialog show-label="sm" />
-        <IconAction show-label="sm" icon="archive" label="立即备份" :disabled="!rooms.current" @click="create" />
-      </template>
-    </UiToolbar>
+    <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="备份列表">
+      <UiToolbar aria-label="备份工具栏" leading-class="overflow-hidden">
+        <template #default="{ width }">
+          <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">共 {{ items.length }} 个备份</Badge>
+          <Tooltip v-if="backupDir && width >= 580">
+            <TooltipTrigger as-child><code class="min-w-0 truncate bg-transparent p-0 text-xs text-muted-foreground" tabindex="0" aria-label="备份目录">{{ backupDir }}</code></TooltipTrigger>
+            <TooltipContent class="max-w-sm break-all">{{ backupDir }}</TooltipContent>
+          </Tooltip>
+        </template>
+        <template #actions="{ width }">
+          <IconAction variant="outline" :show-label="width >= 820" icon="plug" label="异地备份设置" text="异地备份" @click="ui.openSettings('maintenance')" />
+          <RollbackDialog show-label="sm" />
+          <IconAction :show-label="width >= 540" icon="archive" label="立即备份" :disabled="!rooms.current" @click="create" />
+        </template>
+      </UiToolbar>
 
-    <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="备份列表">
-      <p v-if="remoteError" role="alert" class="mb-3 text-sm text-destructive">{{ remoteError }}</p>
-      <div v-if="!rooms.loaded || (loading && !items.length)" role="status" aria-label="加载中" class="min-w-0 overflow-hidden rounded-md border">
-        <div class="flex items-center justify-between gap-4 border-b bg-muted/60 px-4 py-3">
-          <Skeleton class="h-3.5 w-12" />
-          <Skeleton class="h-3.5 w-12" />
-          <Skeleton class="h-3.5 w-12" />
-        </div>
-        <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0">
-          <Skeleton class="h-4 w-40" />
-          <Skeleton class="h-4 w-16" />
-          <div class="flex gap-2">
-            <Skeleton v-for="j in 3" :key="j" class="size-7 rounded-md" />
+      <div class="px-panel pb-panel pt-related">
+        <p v-if="remoteError" role="alert" class="mb-3 text-sm text-destructive">{{ remoteError }}</p>
+        <div v-if="!rooms.loaded || (loading && !items.length)" role="status" aria-label="加载中" class="min-w-0 overflow-hidden rounded-md border">
+          <div class="flex items-center justify-between gap-4 border-b bg-muted/60 px-4 py-3">
+            <Skeleton class="h-3.5 w-12" />
+            <Skeleton class="h-3.5 w-12" />
+            <Skeleton class="h-3.5 w-12" />
+          </div>
+          <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0">
+            <Skeleton class="h-4 w-40" />
+            <Skeleton class="h-4 w-16" />
+            <div class="flex gap-2">
+              <Skeleton v-for="j in 3" :key="j" class="size-7 rounded-md" />
+            </div>
           </div>
         </div>
+        <Empty v-else-if="!rooms.current">
+          <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
+          <EmptyContent>
+            <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
+          </EmptyContent>
+        </Empty>
+        <Empty v-else-if="loadError"><EmptyDescription>读取备份失败：{{ loadError }}</EmptyDescription></Empty>
+        <Empty v-else-if="!items.length"><EmptyDescription>暂无备份</EmptyDescription></Empty>
+        <BackupTable v-else :items="items" :sync-enabled="!!remote?.enabled" :sync-results="(remote?.results || []).filter(item => item.room === rooms.currentId)" @restore="restore" @remove="remove" @export="exportSave" @sync="sync" />
       </div>
-      <Empty v-else-if="!rooms.current">
-        <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
-        <EmptyContent>
-          <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
-        </EmptyContent>
-      </Empty>
-      <Empty v-else-if="loadError"><EmptyDescription>读取备份失败：{{ loadError }}</EmptyDescription></Empty>
-      <Empty v-else-if="!items.length"><EmptyDescription>暂无备份</EmptyDescription></Empty>
-      <BackupTable v-else :items="items" :sync-enabled="!!remote?.enabled" :sync-results="(remote?.results || []).filter(item => item.room === rooms.currentId)" @restore="restore" @remove="remove" @export="exportSave" @sync="sync" />
     </div>
     <BackupInspectionDialog v-if="inspection" :room="inspection.room" :name="inspection.name" @close="inspection = null" @restored="load" />
   </UiCard>

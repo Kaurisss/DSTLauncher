@@ -7,12 +7,12 @@ import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UiToolbar from '@/components/ui/UiToolbar.vue';
-import UiToolbarFilters from '@/components/ui/UiToolbarFilters.vue';
+import UiFloatingSearch from '@/components/ui/UiFloatingSearch.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/ui/IconAction.vue';
-import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -229,11 +229,6 @@ function refresh() {
   load(ticket);
 }
 
-function resetFilters() {
-  kind.value = 'all';
-  search.value = '';
-}
-
 function selectEntry(id, checked) {
   if (checked) selected.value.add(id);
   else selected.value.delete(id);
@@ -295,213 +290,229 @@ async function blockPlayer(entry) {
 
 <template>
   <UiCard flush fill role="region" :aria-label="activeSection === 'logs' ? '聊天与进出记录' : '管理员与准入名单'" class="min-w-0" :aria-busy="activeSection === 'logs' && loading">
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-panel py-2">
-      <Tabs v-model="activeSection">
-        <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
-          <TabsTrigger
-            v-for="item in sections"
-            :key="item.key"
-            :value="item.key"
-            class="px-3 text-xs"
-          >
-            {{ item.label }}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <label v-if="activeSection === 'logs'" for="player-log-refresh" class="flex shrink-0 cursor-pointer select-none items-center gap-2 text-xs text-muted-foreground">
-        <Switch id="player-log-refresh" v-model="playerLogRefresh" aria-label="自动刷新玩家日志" />
-        <span>自动刷新</span>
-      </label>
-      <span v-else-if="rooms.current" class="hidden truncate text-xs text-muted-foreground sm:inline">
-        当前房间：{{ rooms.current.name }}（名单改动需重启生效）
-      </span>
-    </div>
-
     <template v-if="activeSection === 'logs'">
-      <UiToolbar aria-label="玩家日志工具栏" layout-class="flex-nowrap">
-        <form class="flex min-w-0 flex-1 items-center gap-2" @submit.prevent="refresh">
-          <Select v-model="shard" :disabled="!shards.length">
-            <SelectTrigger id="chat_shard" aria-label="记录分片" class="w-20 min-w-0 shrink-0 bg-background sm:w-24"><SelectValue placeholder="选择分片" /></SelectTrigger>
-            <SelectContent position="popper" align="start">
-              <SelectGroup>
-                <SelectItem v-for="item in shards" :key="item.name" :value="item.name">{{ roomShardLabel(rooms.current, item) }}{{ item.disabled ? '（停用）' : '' }}</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <UiToolbarFilters v-slot="{ compact }" label="日志筛选" :active="kind !== 'all'">
-            <Select v-model="kind">
-              <SelectTrigger id="chat_kind" aria-label="记录类型" :class="compact ? 'w-full' : 'w-28'" class="min-w-0 shrink-0 bg-background"><SelectValue /></SelectTrigger>
-              <SelectContent position="popper" align="start">
-                <SelectGroup><SelectItem v-for="(label, key) in labels" :key="key" :value="key">{{ label }}</SelectItem></SelectGroup>
-              </SelectContent>
-            </Select>
-          </UiToolbarFilters>
-          <div class="relative min-w-0 flex-1 basis-32">
-            <Input id="chat_search" v-model="search" aria-label="搜索历史记录" class="bg-background pr-10" placeholder="昵称、ID、IP、角色或内容" maxlength="200" />
-            <IconAction type="button" variant="ghost" class="absolute end-0 top-1/2 -translate-y-1/2" icon="x" label="重置筛选" :disabled="kind === 'all' && !search" @click="resetFilters" />
-          </div>
-        </form>
-        <template #actions>
-          <IconAction :variant="selected.size ? 'destructive' : 'ghost'" show-label="lg" icon="trash" :label="`删除所选（${selected.size}）`" :disabled="!selected.size || deleting || !!blocking || loading" @click="removeEntries([...selected])" />
-          <IconAction variant="outline" icon="refresh" :icon-class="loading ? 'animate-spin motion-reduce:animate-none' : ''" label="刷新记录" :disabled="loading || !rooms.currentId || !shard" @click="refresh" />
-        </template>
-      </UiToolbar>
+      <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div data-slot="page-scroll" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="玩家日志列表">
+          <UiToolbar aria-label="玩家日志工具栏" leading-class="overflow-hidden">
+            <template #default="{ width }">
+              <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
+                <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
+                  <TabsTrigger
+                    v-for="item in sections"
+                    :key="item.key"
+                    :value="item.key"
+                    class="px-3 text-xs"
+                  >
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+              <Select v-else v-model="activeSection">
+                <SelectTrigger aria-label="玩家管理标签" class="h-8 w-auto min-w-[96px] shrink-0 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper" align="start">
+                  <SelectGroup>
+                    <SelectItem v-for="item in sections" :key="item.key" :value="item.key">{{ item.label }}</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <Separator v-if="width >= 640" orientation="vertical" class="h-4 shrink-0" />
+              <Select v-model="shard" :disabled="!shards.length">
+                <SelectTrigger id="chat_shard" aria-label="记录分片" class="h-8 w-auto min-w-[74px] shrink-0 rounded-lg px-related text-xs shadow-none"><SelectValue placeholder="选择分片" /></SelectTrigger>
+                <SelectContent position="popper" align="start">
+                  <SelectGroup>
+                    <SelectItem v-for="item in shards" :key="item.name" :value="item.name">{{ roomShardLabel(rooms.current, item) }}{{ item.disabled ? '（停用）' : '' }}</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <Select v-model="kind">
+                <SelectTrigger id="chat_kind" aria-label="记录类型" class="h-8 w-auto min-w-[84px] shrink-0 rounded-lg px-related text-xs shadow-none"><SelectValue /></SelectTrigger>
+                <SelectContent position="popper" align="start">
+                  <SelectGroup><SelectItem v-for="(label, key) in labels" :key="key" :value="key">{{ label }}</SelectItem></SelectGroup>
+                </SelectContent>
+              </Select>
+            </template>
+            <template #actions="{ width }">
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <label for="player-log-refresh" class="flex shrink-0 cursor-pointer select-none items-center gap-2 text-xs text-muted-foreground">
+                    <Switch id="player-log-refresh" v-model="playerLogRefresh" aria-label="自动刷新玩家日志" />
+                    <span v-if="width >= 760">自动刷新</span>
+                  </label>
+                </TooltipTrigger>
+                <TooltipContent>{{ playerLogRefresh ? '已开启自动刷新' : '开启自动刷新' }}</TooltipContent>
+              </Tooltip>
+              <IconAction :variant="selected.size ? 'destructive' : 'ghost'" :show-label="width >= 900" icon="trash" :label="`删除所选（${selected.size}）`" :disabled="!selected.size || deleting || !!blocking || loading" @click="removeEntries([...selected])" />
+              <IconAction variant="outline" icon="refresh" :icon-class="loading ? 'animate-spin motion-reduce:animate-none' : ''" label="刷新记录" :disabled="loading || !rooms.currentId || !shard" @click="refresh" />
+            </template>
+          </UiToolbar>
 
-      <div data-slot="page-scroll" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="玩家日志列表">
-        <p v-if="error" role="alert" class="break-words text-sm text-destructive">读取失败：{{ error }}</p>
-        <div v-else-if="loading && !result" role="status" aria-label="加载中" class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
-          <Table class="min-w-[820px] table-fixed">
-            <TableHeader class="bg-muted/60">
-              <TableRow>
-                <TableHead scope="col" class="w-10 px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableHead>
-                <TableHead scope="col" class="w-28">记录时间</TableHead>
-                <TableHead scope="col" class="w-56">玩家</TableHead>
-                <TableHead scope="col" class="w-44">网络标识</TableHead>
-                <TableHead scope="col" class="w-20">事件</TableHead>
-                <TableHead scope="col">内容</TableHead>
-                <TableHead scope="col" class="w-20 pr-4 text-right">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="i in initialSkeletonRows" :key="i">
-                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
-                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
-                <TableCell class="py-2">
-                  <div class="flex min-h-[42px] items-center gap-2">
-                    <Skeleton class="size-8 shrink-0 rounded-md" />
-                    <div class="grid flex-1 gap-tight">
-                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
-                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell class="py-2">
-                  <div class="grid gap-tight">
-                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
-                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
-                  </div>
-                </TableCell>
-                <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
-                <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-        <Empty v-else-if="!rooms.current">
-          <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
-          <EmptyContent>
-            <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
-          </EmptyContent>
-        </Empty>
-        <Empty v-else-if="!result?.exists"><EmptyDescription>该分片还没有聊天日志，开服并产生聊天或进出记录后显示</EmptyDescription></Empty>
-        <Empty v-else-if="!entries.length && pendingSkeletonCount === 0"><EmptyDescription>历史日志中没有匹配的记录</EmptyDescription></Empty>
-        <div v-else class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
-          <Table class="min-w-[820px] table-fixed" role="region" aria-label="日志表格，可横向滚动" tabindex="0">
-            <caption class="sr-only">游戏聊天记录</caption>
-            <TableHeader class="bg-muted/60">
-              <TableRow>
-                <TableHead scope="col" class="w-10 px-0">
-                  <div class="flex items-center justify-center">
-                    <Checkbox aria-label="选择本页日志" :disabled="deleting || loading" :model-value="entries.length > 0 && selected.size === entries.length ? true : selected.size ? 'indeterminate' : false" @update:model-value="selected = $event ? new Set(entries.map(entry => entry.id)) : new Set()" />
-                  </div>
-                </TableHead>
-                <TableHead scope="col" class="w-28">记录时间</TableHead>
-                <TableHead scope="col" class="w-56">玩家</TableHead>
-                <TableHead scope="col" class="w-44">网络标识</TableHead>
-                <TableHead scope="col" class="w-20">事件</TableHead>
-                <TableHead scope="col">内容</TableHead>
-                <TableHead scope="col" class="w-20 pr-4 text-right">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="entry in entries" :key="entry.id">
-                <TableCell class="px-0">
-                  <div class="flex items-center justify-center">
-                    <Checkbox :aria-label="`选择日志 ${entry.id}`" :disabled="deleting || loading" :model-value="selected.has(entry.id)" @update:model-value="selectEntry(entry.id, $event)" />
-                  </div>
-                </TableCell>
-                <TableCell class="whitespace-normal py-2 font-mono text-xs text-muted-foreground tabular-nums">
-                  <time v-if="entry.recordedAt" :datetime="entry.recordedAt" class="log-timestamp inline-flex flex-col whitespace-nowrap leading-tight">
-                    <span v-for="(part, index) in recordedTimeParts(entry.recordedAt)" :key="index">{{ part }}</span>
-                  </time>
-                  <span v-else>运行时长 {{ entry.time }}</span>
-                </TableCell>
-                <TableCell class="py-2">
-                  <div class="flex min-h-[42px] min-w-0 items-center gap-2">
-                    <Tooltip v-if="entry.prefab">
-                      <TooltipTrigger as-child>
-                        <img
-                          :src="`/character-avatars/${Object.hasOwn(CHARACTERS, entry.prefab) ? entry.prefab : 'unknown'}.png`"
-                          :alt="CHARACTERS[entry.prefab] || entry.prefab"
-                          width="32" height="32" tabindex="0" class="size-8 shrink-0 object-contain"
-                        />
-                      </TooltipTrigger>
-                      <TooltipContent>{{ CHARACTERS[entry.prefab] || entry.prefab }}</TooltipContent>
-                    </Tooltip>
-                    <div class="grid min-w-0 flex-1 gap-tight">
-                      <span class="truncate font-medium">{{ entry.name || '—' }}</span>
-                      <div v-if="entry.userid" class="flex min-w-0 items-center gap-1">
-                        <span class="min-w-0 truncate font-mono text-2xs text-muted-foreground">{{ entry.userid }}</span>
-                        <Tooltip>
-                          <TooltipTrigger as-child>
-                            <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Klei ID ${entry.userid}`" @click="copyId(entry.userid)">
-                              <PhCopy class="size-3" aria-hidden="true" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>复制 Klei ID</TooltipContent>
-                        </Tooltip>
+          <div class="flex min-w-0 flex-1 flex-col px-panel pb-16 pt-related">
+            <p v-if="error" role="alert" class="break-words text-sm text-destructive">读取失败：{{ error }}</p>
+            <div v-else-if="loading && !result" role="status" aria-label="加载中" class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
+              <Table class="min-w-[820px] table-fixed">
+                <TableHeader class="bg-muted/60">
+                  <TableRow>
+                    <TableHead scope="col" class="w-10 px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableHead>
+                    <TableHead scope="col" class="w-28">记录时间</TableHead>
+                    <TableHead scope="col" class="w-56">玩家</TableHead>
+                    <TableHead scope="col" class="w-44">网络标识</TableHead>
+                    <TableHead scope="col" class="w-20">事件</TableHead>
+                    <TableHead scope="col">内容</TableHead>
+                    <TableHead scope="col" class="w-20 pr-4 text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="i in initialSkeletonRows" :key="i">
+                    <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
+                    <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
+                    <TableCell class="py-2">
+                      <div class="flex min-h-[42px] items-center gap-2">
+                        <Skeleton class="size-8 shrink-0 rounded-md" />
+                        <div class="grid flex-1 gap-tight">
+                          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
+                          <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell class="py-2">
-                  <div v-if="entry.steamid || entry.ip" class="grid min-w-0 gap-tight">
-                    <div v-if="entry.steamid" class="flex min-w-0 items-center gap-1">
-                      <a v-if="/^\d+$/.test(entry.steamid)" :href="`https://steamcommunity.com/profiles/${entry.steamid}`" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-2xs text-success underline underline-offset-2 hover:text-foreground">{{ entry.steamid }}</a>
-                      <span v-else class="truncate font-mono text-2xs">{{ entry.steamid }}</span>
-                      <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Steam ID ${entry.steamid}`" @click="copyId(entry.steamid, 'Steam ID')"><PhCopy class="size-3" aria-hidden="true" /></Button>
-                    </div>
-                    <span v-if="entry.ip" class="truncate font-mono text-2xs text-muted-foreground">{{ entry.ip }}</span>
-                  </div>
-                  <span v-else class="text-muted-foreground">—</span>
-                </TableCell>
-                <TableCell><Badge variant="outline" :class="eventClasses[entry.kind]">{{ labels[entry.kind] || entry.kind }}</Badge></TableCell>
-                <TableCell class="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-normal">{{ entry.message }}</TableCell>
-                <TableCell class="pr-4 text-right">
-                  <IconAction
-                    v-if="/^KU_[A-Za-z0-9_-]{1,32}$/.test(entry.userid || '')" variant="destructive" icon="ban"
-                    :label="blocked.has(entry.userid) ? '已封禁' : blocking === entry.userid ? '处理中…' : '封禁'"
-                    :disabled="!!blocking || deleting || blocked.has(entry.userid)"
-                    @click="blockPlayer(entry)"
-                  />
-                </TableCell>
-              </TableRow>
-              <TableRow v-for="n in pendingSkeletonCount" :key="`stream-skeleton-${n}`" role="status" aria-label="继续加载日志">
-                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
-                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
-                <TableCell class="py-2">
-                  <div class="flex min-h-[42px] items-center gap-2">
-                    <Skeleton class="size-8 shrink-0 rounded-md" />
-                    <div class="grid flex-1 gap-tight">
-                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
-                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell class="py-2">
-                  <div class="grid gap-tight">
-                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
-                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
-                  </div>
-                </TableCell>
-                <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
-                <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+                    </TableCell>
+                    <TableCell class="py-2">
+                      <div class="grid gap-tight">
+                        <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
+                        <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
+                      </div>
+                    </TableCell>
+                    <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
+                    <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                    <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+            <Empty v-else-if="!rooms.current">
+              <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
+              <EmptyContent>
+                <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
+              </EmptyContent>
+            </Empty>
+            <Empty v-else-if="!result?.exists"><EmptyDescription>该分片还没有聊天日志，开服并产生聊天或进出记录后显示</EmptyDescription></Empty>
+            <Empty v-else-if="!entries.length && pendingSkeletonCount === 0"><EmptyDescription>历史日志中没有匹配的记录</EmptyDescription></Empty>
+            <div v-else class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
+              <Table class="min-w-[820px] table-fixed" role="region" aria-label="日志表格，可横向滚动" tabindex="0">
+                <caption class="sr-only">游戏聊天记录</caption>
+                <TableHeader class="bg-muted/60">
+                  <TableRow>
+                    <TableHead scope="col" class="w-10 px-0">
+                      <div class="flex items-center justify-center">
+                        <Checkbox aria-label="选择本页日志" :disabled="deleting || loading" :model-value="entries.length > 0 && selected.size === entries.length ? true : selected.size ? 'indeterminate' : false" @update:model-value="selected = $event ? new Set(entries.map(entry => entry.id)) : new Set()" />
+                      </div>
+                    </TableHead>
+                    <TableHead scope="col" class="w-28">记录时间</TableHead>
+                    <TableHead scope="col" class="w-56">玩家</TableHead>
+                    <TableHead scope="col" class="w-44">网络标识</TableHead>
+                    <TableHead scope="col" class="w-20">事件</TableHead>
+                    <TableHead scope="col">内容</TableHead>
+                    <TableHead scope="col" class="w-20 pr-4 text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="entry in entries" :key="entry.id">
+                    <TableCell class="px-0">
+                      <div class="flex items-center justify-center">
+                        <Checkbox :aria-label="`选择日志 ${entry.id}`" :disabled="deleting || loading" :model-value="selected.has(entry.id)" @update:model-value="selectEntry(entry.id, $event)" />
+                      </div>
+                    </TableCell>
+                    <TableCell class="whitespace-normal py-2 font-mono text-xs text-muted-foreground tabular-nums">
+                      <time v-if="entry.recordedAt" :datetime="entry.recordedAt" class="log-timestamp inline-flex flex-col whitespace-nowrap leading-tight">
+                        <span v-for="(part, index) in recordedTimeParts(entry.recordedAt)" :key="index">{{ part }}</span>
+                      </time>
+                      <span v-else>运行时长 {{ entry.time }}</span>
+                    </TableCell>
+                    <TableCell class="py-2">
+                      <div class="flex min-h-[42px] min-w-0 items-center gap-2">
+                        <Tooltip v-if="entry.prefab">
+                          <TooltipTrigger as-child>
+                            <img
+                              :src="`/character-avatars/${Object.hasOwn(CHARACTERS, entry.prefab) ? entry.prefab : 'unknown'}.png`"
+                              :alt="CHARACTERS[entry.prefab] || entry.prefab"
+                              width="32" height="32" tabindex="0" class="size-8 shrink-0 object-contain"
+                            />
+                          </TooltipTrigger>
+                          <TooltipContent>{{ CHARACTERS[entry.prefab] || entry.prefab }}</TooltipContent>
+                        </Tooltip>
+                        <div class="grid min-w-0 flex-1 gap-tight">
+                          <span class="truncate font-medium">{{ entry.name || '—' }}</span>
+                          <div v-if="entry.userid" class="flex min-w-0 items-center gap-1">
+                            <span class="min-w-0 truncate font-mono text-2xs text-muted-foreground">{{ entry.userid }}</span>
+                            <Tooltip>
+                              <TooltipTrigger as-child>
+                                <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Klei ID ${entry.userid}`" @click="copyId(entry.userid)">
+                                  <PhCopy class="size-3" aria-hidden="true" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>复制 Klei ID</TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell class="py-2">
+                      <div v-if="entry.steamid || entry.ip" class="grid min-w-0 gap-tight">
+                        <div v-if="entry.steamid" class="flex min-w-0 items-center gap-1">
+                          <a v-if="/^\d+$/.test(entry.steamid)" :href="`https://steamcommunity.com/profiles/${entry.steamid}`" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-2xs text-success underline underline-offset-2 hover:text-foreground">{{ entry.steamid }}</a>
+                          <span v-else class="truncate font-mono text-2xs">{{ entry.steamid }}</span>
+                          <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Steam ID ${entry.steamid}`" @click="copyId(entry.steamid, 'Steam ID')"><PhCopy class="size-3" aria-hidden="true" /></Button>
+                        </div>
+                        <span v-if="entry.ip" class="truncate font-mono text-2xs text-muted-foreground">{{ entry.ip }}</span>
+                      </div>
+                      <span v-else class="text-muted-foreground">—</span>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" :class="eventClasses[entry.kind]">{{ labels[entry.kind] || entry.kind }}</Badge></TableCell>
+                    <TableCell class="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-normal">{{ entry.message }}</TableCell>
+                    <TableCell class="pr-4 text-right">
+                      <IconAction
+                        v-if="/^KU_[A-Za-z0-9_-]{1,32}$/.test(entry.userid || '')" variant="destructive" icon="ban"
+                        :label="blocked.has(entry.userid) ? '已封禁' : blocking === entry.userid ? '处理中…' : '封禁'"
+                        :disabled="!!blocking || deleting || blocked.has(entry.userid)"
+                        @click="blockPlayer(entry)"
+                      />
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-for="n in pendingSkeletonCount" :key="`stream-skeleton-${n}`" role="status" aria-label="继续加载日志">
+                    <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
+                    <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
+                    <TableCell class="py-2">
+                      <div class="flex min-h-[42px] items-center gap-2">
+                        <Skeleton class="size-8 shrink-0 rounded-md" />
+                        <div class="grid flex-1 gap-tight">
+                          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
+                          <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell class="py-2">
+                      <div class="grid gap-tight">
+                        <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
+                        <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
+                      </div>
+                    </TableCell>
+                    <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
+                    <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                    <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         </div>
+        <UiFloatingSearch
+          v-model="search"
+          input-id="chat_search"
+          label="搜索历史记录"
+          placeholder="昵称、ID、IP、角色或内容"
+          :maxlength="200"
+          @submit="refresh"
+        />
       </div>
 
       <nav
@@ -537,20 +548,53 @@ async function blockPlayer(entry) {
     <div
       v-else
       data-slot="page-scroll"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       tabindex="0"
       role="region"
       aria-label="管理员与准入名单"
     >
-      <Empty v-if="!rooms.current">
-        <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
-        <EmptyContent>
-          <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
-        </EmptyContent>
-      </Empty>
-      <div v-else class="grid items-start gap-4 lg:grid-cols-2">
-        <RoomAdmins :key="rooms.current.id" :room="rooms.current" />
-        <RoomPlayerLists :key="`lists-${rooms.current.id}`" :room="rooms.current" />
+      <UiToolbar aria-label="名单工具栏" leading-class="overflow-hidden">
+        <template #default="{ width }">
+          <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
+            <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
+              <TabsTrigger
+                v-for="item in sections"
+                :key="item.key"
+                :value="item.key"
+                class="px-3 text-xs"
+              >
+                {{ item.label }}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Select v-else v-model="activeSection">
+            <SelectTrigger aria-label="玩家管理标签" class="h-8 w-auto min-w-[96px] shrink-0 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="start">
+              <SelectGroup>
+                <SelectItem v-for="item in sections" :key="item.key" :value="item.key">{{ item.label }}</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </template>
+        <template #actions="{ width }">
+          <span v-if="rooms.current && width >= 680" class="truncate text-xs text-muted-foreground">
+            当前房间：{{ rooms.current.name }}（名单改动需重启生效）
+          </span>
+        </template>
+      </UiToolbar>
+      <div class="px-panel pb-panel pt-related">
+        <Empty v-if="!rooms.current">
+          <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
+          <EmptyContent>
+            <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
+          </EmptyContent>
+        </Empty>
+        <div v-else class="grid items-start gap-4 lg:grid-cols-2">
+          <RoomAdmins :key="rooms.current.id" :room="rooms.current" />
+          <RoomPlayerLists :key="`lists-${rooms.current.id}`" :room="rooms.current" />
+        </div>
       </div>
     </div>
   </UiCard>

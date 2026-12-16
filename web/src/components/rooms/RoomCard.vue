@@ -2,6 +2,7 @@
 // 单个房间卡片：概览信息 + 操作按钮。整卡点击即选中。
 
 import { computed } from 'vue';
+import { PhCheck } from '@phosphor-icons/vue';
 
 import { Badge } from '@/components/ui/badge';
 import IconAction from '@/components/ui/IconAction.vue';
@@ -50,8 +51,10 @@ function ports(s) {
           {{ room.key }}{{ room.hasSave ? '（已有存档）' : '' }}
         </div>
       </div>
-      <span v-if="selected" class="room-selection">
-        当前房间
+      <span class="room-selection" aria-hidden="true">
+        <span class="room-selection-fill">
+          <PhCheck class="size-3" weight="bold" />
+        </span>
       </span>
     </div>
 

@@ -13,15 +13,16 @@ const props = defineProps({
 
 const emit = defineEmits(['change', 'reset-group']);
 
+const headingId = computed(() => `world-group-title-${props.group.id}`);
 const changedInGroup = computed(() =>
   props.group.options.filter(option => props.isChanged(option)).length);
 </script>
 
 <template>
-  <section class="opt-group" aria-labelledby="world-group-title">
+  <section class="opt-group" :aria-labelledby="headingId">
     <div class="opt-group-head">
       <div class="opt-group-meta">
-        <h3 id="world-group-title" class="opt-group-label">{{ group.label || group.id }}</h3>
+        <h3 :id="headingId" class="opt-group-label">{{ group.label || group.id }}</h3>
         <span class="opt-group-count">{{ group.options.length }} 项</span>
         <span v-if="changedInGroup" class="opt-group-changed">· {{ changedInGroup }} 项已改</span>
       </div>

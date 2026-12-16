@@ -13,17 +13,16 @@ import {
   DialogTitle, DialogDescription, DialogClose,
 } from 'reka-ui';
 
-import { PhMagnifyingGlass } from '@phosphor-icons/vue';
 import Icon from '@/components/ui/Icon.vue';
 import UiCard from '@/components/ui/UiCard.vue';
+import UiFloatingSearch from '@/components/ui/UiFloatingSearch.vue';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty';
-import UiToolbarFilters from '@/components/ui/UiToolbarFilters.vue';
+import UiToolbar from '@/components/ui/UiToolbar.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/ui/IconAction.vue';
 import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton } from '@/components/ui/code-block';
-import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -516,127 +515,126 @@ watch([() => rooms.current, shard], () => {
 <template>
   <DialogRoot v-model:open="updateOpen">
     <UiCard flush fill class="mods-workspace">
-      <div class="mods-toolbar z-10 flex shrink-0 items-center justify-between gap-3" role="region" aria-label="模组工具栏">
-        <div class="mods-toolbar-left">
-          <Select v-if="rooms.current" v-model="shard" :disabled="configOpen || busyItems.length > 0 || workshopOpen || queueing || pendingIds.length > 0">
-            <SelectTrigger aria-label="模组分片" class="mods-shard w-20 shrink-0 sm:w-28">
-              <SelectValue placeholder="选择分片" />
-            </SelectTrigger>
-            <SelectContent position="popper" align="start">
-              <SelectGroup>
-                <SelectItem v-for="item in shards" :key="item.name" :value="item.name">{{ labelOf(item) }}</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <UiToolbarFilters v-slot="{ compact }" label="模组筛选" :active="filter !== 'all'">
-            <Select v-if="compact" v-model="filter">
-              <SelectTrigger aria-label="模组状态" class="w-full"><SelectValue /></SelectTrigger>
+      <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="模组列表" :aria-busy="loading">
+        <UiToolbar aria-label="模组工具栏" leading-class="mods-toolbar-left overflow-hidden" actions-class="mods-toolbar-actions">
+          <template #default="{ width }">
+            <Select v-if="rooms.current" v-model="shard" :disabled="configOpen || busyItems.length > 0 || workshopOpen || queueing || pendingIds.length > 0">
+              <SelectTrigger aria-label="模组分片" class="h-8 w-auto min-w-[78px] shrink-0 rounded-lg px-related text-xs shadow-none">
+                <SelectValue placeholder="选择分片" />
+              </SelectTrigger>
               <SelectContent position="popper" align="start">
-                <SelectGroup><SelectItem v-for="item in statusFilters" :key="item.value" :value="item.value">{{ item.label }} ({{ item.count }})</SelectItem></SelectGroup>
+                <SelectGroup>
+                  <SelectItem v-for="item in shards" :key="item.name" :value="item.name">{{ labelOf(item) }}</SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
-            <div v-else class="seg mods-filters" role="group" aria-label="模组状态">
+            <div v-if="width >= 760" class="seg mods-filters shrink-0" role="group" aria-label="模组状态">
               <button v-for="item in statusFilters" :key="item.value" type="button" class="seg-btn" :class="{ 'is-active': filter === item.value }" :aria-pressed="filter === item.value" @click="filter = item.value">
                 {{ item.label }} <span class="tabular-nums">({{ item.count }})</span>
               </button>
             </div>
-          </UiToolbarFilters>
-          <div class="mods-search">
-            <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input v-model="search" class="w-full pl-8" aria-label="搜索模组" placeholder="搜索模组名称或 ID" />
-          </div>
-        </div>
-        <div class="mods-toolbar-actions">
-          <IconAction variant="outline" show-label="lg" icon="cloudCheck" :icon-class="checking ? 'animate-pulse motion-reduce:animate-none' : ''" :label="checking ? '检查中…' : '检查更新'" :disabled="!rooms.current || updating || checking || queueing" @click="checkUpdates" />
-          <IconAction ref="addModButton" show-label="lg" icon="plus" label="添加模组" :disabled="!rooms.current" aria-haspopup="dialog" @click="workshopOpen = true" />
-          <IconAction v-if="updating || output.length || updateError || pollError" ref="updateLogButton" variant="outline" show-label="lg" icon="fileCode" label="更新日志" aria-haspopup="dialog" :aria-expanded="updateOpen" @click="updateOpen = true" />
-          <Separator orientation="vertical" class="mx-tight h-4 self-center" />
-          <Tooltip>
-            <TooltipTrigger as="span" :as-child="!(loading || !rooms.current)" class="inline-flex" :tabindex="loading || !rooms.current ? 0 : undefined">
-              <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :disabled="loading || !rooms.current" aria-label="刷新" @click="load"><Icon name="refresh" size="16" /></Button>
-            </TooltipTrigger>
-            <TooltipContent>刷新本地模组列表</TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
-
-      <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="模组列表" :aria-busy="loading">
-        <Empty v-if="rooms.loaded && !rooms.current">
-          <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
-          <EmptyContent>
-            <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
-          </EmptyContent>
-        </Empty>
-        <Empty v-else-if="loadError"><EmptyDescription>读取模组失败：{{ loadError }}</EmptyDescription></Empty>
-
-        <template v-else>
-          <span v-if="isInitialLoading || streaming" class="sr-only" role="status">{{ isInitialLoading ? '正在加载模组…' : '正在继续加载模组…' }}</span>
-          <div v-if="frozen" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm" role="status">
-            <Icon name="info" size="16" />
-            <span>服务器运行中，模组修改已冻结。</span>
-            <Button size="sm" variant="outline" class="ml-auto h-7 px-related text-xs" @click="ui.select('overview')">前往概览</Button>
-          </div>
-          <div v-else-if="missingCount" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
-            <Icon name="download" size="16" />
-            <span>{{ missingCount }} 个已启用模组未下载</span>
-            <IconAction class="ml-auto" variant="outline" show-label icon="download" label="下载缺失" :disabled="queueing || updating" @click="enqueue(mods.filter(mod => mod.enabled && !mod.installed).map(mod => mod.id))" />
-          </div>
-
-          <!-- 检查结果：明确指出是哪个模组旧了，客户端只会笼统提示「有旧版本 mod」 -->
-          <div v-if="checkResult" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
-            <span>{{ updatesCount ? `${updatesCount} 个模组有新版本` : '没有可更新的模组' }}</span>
-            <IconAction v-if="updatesCount" class="ml-auto" show-label icon="download" label="更新全部" :disabled="frozen || updating || queueing" @click="updateAll" />
-          </div>
-          <p
-            v-if="checkResult && (checkResult.missing || []).length"
-            class="mb-4 text-xs text-muted-foreground"
-          >
-            工坊查不到以下模组（可能已下架或 ID 有误）：{{ (checkResult.missing || []).join('、') }}
-          </p>
-
-          <div v-if="updating || updateError || pollError" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
-            <Icon :name="updateError || pollError ? 'alert' : 'download'" size="16" />
-            <span class="min-w-0 flex-1 break-words">{{ pollError ? '无法读取更新进度：' + pollError : updateError || progress || '正在下载模组…' }}</span>
-            <span v-if="updating && queuedCount" class="text-muted-foreground">排队 {{ queuedCount }} 个</span>
-            <IconAction v-if="pollError" variant="outline" show-label icon="refresh" label="重试" @click="pollUpdate" />
-            <IconAction variant="outline" show-label icon="activity" label="查看进度" @click="updateOpen = true" />
-          </div>
-
-          <Alert v-if="workshopError" class="mb-3">
-            <Icon name="alert" size="16" />
-            <AlertTitle>创意工坊信息暂未加载</AlertTitle>
-            <AlertDescription class="break-words">
-              {{ workshopError }}。当前显示本地名称或 ID，可点击「刷新」重试。
-            </AlertDescription>
-          </Alert>
-          <template v-if="cardSlots.length">
-            <ModItem
-              v-for="(slot, index) in cardSlots"
-              :key="slot.key"
-              :mod="slot.mod"
-              :shard="shard"
-              :enter-index="index"
-              :workshop-loading="isWorkshopPending(slot.mod)"
-              :update-info="slot.mod ? (updateMap[slot.mod.id] || null) : null"
-              :downloading="slot.mod ? busyIds.includes(slot.mod.id) : false"
-              :updating="updating || queueing"
-              @changed="load"
-              @update="startOne"
-              @toggled="enabled => slot.mod && onToggled(slot.mod.id, enabled)"
-              @cover-needed="slot.mod && loadWorkshopDetails([slot.mod])"
-              @config-open="configOpen = $event"
-              @busy="slot.mod && setItemBusy(slot.mod.id, $event)"
-            />
+            <Select v-else v-model="filter">
+              <SelectTrigger aria-label="模组状态" class="h-8 w-auto min-w-[92px] shrink-0 rounded-lg px-related text-xs shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                <SelectGroup><SelectItem v-for="item in statusFilters" :key="item.value" :value="item.value">{{ item.label }} ({{ item.count }})</SelectItem></SelectGroup>
+              </SelectContent>
+            </Select>
           </template>
-          <Empty v-else class="border p-10">
-            <EmptyDescription>{{ mods.length ? '没有匹配的模组' : '还没有模组' }}</EmptyDescription>
+          <template #actions="{ width }">
+            <IconAction variant="outline" :show-label="width >= 880" icon="cloudCheck" :icon-class="checking ? 'animate-pulse motion-reduce:animate-none' : ''" :label="checking ? '检查中…' : '检查更新'" :disabled="!rooms.current || updating || checking || queueing" @click="checkUpdates" />
+            <IconAction ref="addModButton" :show-label="width >= 520" icon="plus" label="添加模组" :disabled="!rooms.current" aria-haspopup="dialog" @click="workshopOpen = true" />
+            <IconAction v-if="updating || output.length || updateError || pollError" ref="updateLogButton" variant="outline" :show-label="width >= 960" icon="fileCode" label="更新日志" aria-haspopup="dialog" :aria-expanded="updateOpen" @click="updateOpen = true" />
+            <Separator orientation="vertical" class="mx-tight h-4 self-center" />
+            <Tooltip>
+              <TooltipTrigger as="span" :as-child="!(loading || !rooms.current)" class="inline-flex" :tabindex="loading || !rooms.current ? 0 : undefined">
+                <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :disabled="loading || !rooms.current" aria-label="刷新" @click="load"><Icon name="refresh" size="16" /></Button>
+              </TooltipTrigger>
+              <TooltipContent>刷新本地模组列表</TooltipContent>
+            </Tooltip>
+          </template>
+        </UiToolbar>
+
+        <div class="px-panel pb-16 pt-related">
+          <Empty v-if="rooms.loaded && !rooms.current">
+            <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
             <EmptyContent>
-              <IconAction v-if="mods.length" variant="outline" show-label icon="clean" label="清除筛选" @click="search = ''; filter = 'all'" />
-              <IconAction v-else show-label icon="plus" label="添加模组" @click="workshopOpen = true" />
+              <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
             </EmptyContent>
           </Empty>
-        </template>
+          <Empty v-else-if="loadError"><EmptyDescription>读取模组失败：{{ loadError }}</EmptyDescription></Empty>
+
+          <template v-else>
+            <span v-if="isInitialLoading || streaming" class="sr-only" role="status">{{ isInitialLoading ? '正在加载模组…' : '正在继续加载模组…' }}</span>
+            <div v-if="frozen" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm" role="status">
+              <Icon name="info" size="16" />
+              <span>服务器运行中，模组修改已冻结。</span>
+              <Button size="sm" variant="outline" class="ml-auto h-7 px-related text-xs" @click="ui.select('overview')">前往概览</Button>
+            </div>
+            <div v-else-if="missingCount" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
+              <Icon name="download" size="16" />
+              <span>{{ missingCount }} 个已启用模组未下载</span>
+              <IconAction class="ml-auto" variant="outline" show-label icon="download" label="下载缺失" :disabled="queueing || updating" @click="enqueue(mods.filter(mod => mod.enabled && !mod.installed).map(mod => mod.id))" />
+            </div>
+
+            <!-- 检查结果：明确指出是哪个模组旧了，客户端只会笼统提示「有旧版本 mod」 -->
+            <div v-if="checkResult" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
+              <span>{{ updatesCount ? `${updatesCount} 个模组有新版本` : '没有可更新的模组' }}</span>
+              <IconAction v-if="updatesCount" class="ml-auto" show-label icon="download" label="更新全部" :disabled="frozen || updating || queueing" @click="updateAll" />
+            </div>
+            <p
+              v-if="checkResult && (checkResult.missing || []).length"
+              class="mb-4 text-xs text-muted-foreground"
+            >
+              工坊查不到以下模组（可能已下架或 ID 有误）：{{ (checkResult.missing || []).join('、') }}
+            </p>
+
+            <div v-if="updating || updateError || pollError" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
+              <Icon :name="updateError || pollError ? 'alert' : 'download'" size="16" />
+              <span class="min-w-0 flex-1 break-words">{{ pollError ? '无法读取更新进度：' + pollError : updateError || progress || '正在下载模组…' }}</span>
+              <span v-if="updating && queuedCount" class="text-muted-foreground">排队 {{ queuedCount }} 个</span>
+              <IconAction v-if="pollError" variant="outline" show-label icon="refresh" label="重试" @click="pollUpdate" />
+              <IconAction variant="outline" show-label icon="activity" label="查看进度" @click="updateOpen = true" />
+            </div>
+
+            <Alert v-if="workshopError" class="mb-3">
+              <Icon name="alert" size="16" />
+              <AlertTitle>创意工坊信息暂未加载</AlertTitle>
+              <AlertDescription class="break-words">
+                {{ workshopError }}。当前显示本地名称或 ID，可点击「刷新」重试。
+              </AlertDescription>
+            </Alert>
+            <template v-if="cardSlots.length">
+              <ModItem
+                v-for="(slot, index) in cardSlots"
+                :key="slot.key"
+                :mod="slot.mod"
+                :shard="shard"
+                :enter-index="index"
+                :workshop-loading="isWorkshopPending(slot.mod)"
+                :update-info="slot.mod ? (updateMap[slot.mod.id] || null) : null"
+                :downloading="slot.mod ? busyIds.includes(slot.mod.id) : false"
+                :updating="updating || queueing"
+                @changed="load"
+                @update="startOne"
+                @toggled="enabled => slot.mod && onToggled(slot.mod.id, enabled)"
+                @cover-needed="slot.mod && loadWorkshopDetails([slot.mod])"
+                @config-open="configOpen = $event"
+                @busy="slot.mod && setItemBusy(slot.mod.id, $event)"
+              />
+            </template>
+            <Empty v-else class="border p-10">
+              <EmptyDescription>{{ mods.length ? '没有匹配的模组' : '还没有模组' }}</EmptyDescription>
+              <EmptyContent>
+                <IconAction v-if="mods.length" variant="outline" show-label icon="clean" label="清除筛选" @click="search = ''; filter = 'all'" />
+                <IconAction v-else show-label icon="plus" label="添加模组" @click="workshopOpen = true" />
+              </EmptyContent>
+            </Empty>
+          </template>
+        </div>
       </div>
+      <UiFloatingSearch v-if="rooms.current && !loadError" v-model="search" label="搜索模组" placeholder="搜索模组名称或 ID" />
     </UiCard>
 
     <WorkshopPanel
@@ -675,17 +673,14 @@ watch([() => rooms.current, shard], () => {
 
 <style scoped>
 .mods-workspace { min-width: 0; container-type: inline-size; }
-.mods-toolbar { padding: var(--space-panel); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--card); }
-.mods-toolbar-left { display: flex; flex: 1; align-items: center; gap: var(--space-group); min-width: 0; }
+.mods-workspace :deep(.mods-toolbar-left) { gap: var(--space-group); }
 .mods-shard { width: 112px; min-width: 0; flex-shrink: 0; }
-.mods-search { position: relative; flex: 1; min-width: 0; max-width: 256px; }
 .mods-filters { flex-shrink: 0; border-radius: 9999px; }
 .mods-filters .seg-btn { flex-shrink: 0; padding: var(--space-tight) var(--space-related); border-radius: 9999px; white-space: nowrap; font-size: 12px; }
-.mods-toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-related); margin-left: auto; }
 @container (max-width: 640px) {
-  .mods-toolbar-left { gap: var(--space-related); }
+  .mods-workspace :deep(.mods-toolbar-left) { gap: var(--space-related); }
   .mods-shard { width: 96px; }
-  .mods-toolbar-actions { gap: var(--space-tight); }
+  .mods-workspace :deep(.mods-toolbar-actions) { gap: var(--space-tight); }
 }
 .mod-update-dialog {
   position: fixed;

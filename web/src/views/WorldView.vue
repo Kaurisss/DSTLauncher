@@ -5,9 +5,9 @@
 // 世界规则（settings）与世界生成（worldgen）分开成两个标签页展示；
 // 服务器运行中整个页面冻结——游戏只在启动时读这份文件，改了也不生效。
 
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
-import { PhLockSimple, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue';
+import { PhFloppyDisk, PhFunnel, PhLockSimple } from '@phosphor-icons/vue';
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 
 import Icon from '@/components/ui/Icon.vue';
@@ -18,8 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/ui/IconAction.vue';
-import { Input } from '@/components/ui/input';
+import UiFloatingSearch from '@/components/ui/UiFloatingSearch.vue';
+import UiOutline from '@/components/ui/UiOutline.vue';
+import UiToolbar from '@/components/ui/UiToolbar.vue';
 import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -61,14 +64,14 @@ let loadSeq = 0;
 
 const keyword = ref('');
 const onlyChanged = ref(false);
-const activeGroupId = ref('');
-const content = ref(null);
-const groupPanel = ref(null);
-const groupNav = ref(null);
+const toolbarRef = ref(null);
+const scroller = ref(null);
+const sectionEls = ref({});
+const spyId = ref('');
 const shardTabsRef = ref(null);
 const categorySegRef = ref(null);
-const header = ref(null);
-const { height: headerHeight } = useElementSize(header, { width: 0, height: 0 }, { box: 'border-box' });
+const { height: toolbarHeight } = useElementSize(toolbarRef, { width: 0, height: 60 }, { box: 'border-box' });
+let spyRafId = 0;
 
 /** 选项标签页：世界规则 / 世界生成 */
 const category = ref('settings');
@@ -230,8 +233,30 @@ const visibleGroups = computed(() => {
     .filter(g => g.options.length > 0);
 });
 
-const selectedGroup = computed(() =>
-  visibleGroups.value.find(g => g.id === activeGroupId.value) || visibleGroups.value[0]);
+const activeAnchorId = computed(() => {
+  if (visibleGroups.value.some(g => g.id === spyId.value)) return spyId.value;
+  return visibleGroups.value[0]?.id || '';
+});
+
+const outlineItems = computed(() => {
+  const visibleIds = new Set(visibleGroups.value.map(group => group.id));
+  return activeGroups.value.map(group => {
+    const changed = group.options.filter(isChanged).length;
+    return {
+      id: group.id,
+      label: group.label || group.id,
+      disabled: !visibleIds.has(group.id),
+      badge: changed > 0 ? changed : undefined,
+      badgeTone: 'success',
+      badgeAriaLabel: changed > 0 ? `${changed} 项已修改` : undefined,
+      group,
+    };
+  });
+});
+
+function onOutlinePreload(item) {
+  if (item?.group) preloadIcons([item.group]);
+}
 
 const hasActiveFilter = computed(() => !!keyword.value.trim() || onlyChanged.value);
 
@@ -245,41 +270,55 @@ const categoryIndicator = useSlidingIndicator(
   '.seg-btn.is-active',
   () => [category.value, !!view.value, worldGenerated.value, categoryCounts.value.settings, categoryCounts.value.worldgen],
 );
-const groupIndicator = useSlidingIndicator(
-  groupNav,
-  'button[aria-current="true"]',
-  () => [selectedGroup.value?.id, category.value, displayedShard.value, activeGroups.value.length, changedCount.value],
-);
 
-function onGroupBeforeEnter() {
-  const list = content.value?.$el?.querySelector('[data-slot="world-options-scroll"]');
-  if (list) list.scrollTo({ top: 0 });
+function setSectionRef(id, el) {
+  if (el) sectionEls.value[id] = el;
+  else delete sectionEls.value[id];
 }
 
-function scrollToGroupPanel() {
-  if (!groupPanel.value || !content.value?.$el) return;
-  const list = content.value.$el.querySelector('[data-slot="world-options-scroll"]');
-  if (!list) return;
-  const nav = groupNav.value;
-  const clearance = nav && window.getComputedStyle(nav).flexDirection === 'row' ? nav.offsetHeight + 12 : 12;
-  const panel = groupPanel.value.$el;
-  const firstRow = panel.querySelector('.opt-row');
-  if (!firstRow) return;
-  const origin = list.getBoundingClientRect().top - list.scrollTop;
-  const top = panel.getBoundingClientRect().top - origin - clearance;
-  // 极矮视口优先显示第一项，避免分组标题把搜索结果挤到可视区外。
-  const firstRowBottom = firstRow.getBoundingClientRect().bottom - origin;
-  list.scrollTo({ top: Math.max(top, firstRowBottom - list.clientHeight) });
+function updateSpy() {
+  const el = scroller.value;
+  const groups = visibleGroups.value;
+  if (!el || !groups.length) return;
+  const threshold = el.getBoundingClientRect().top + (toolbarHeight.value || 60) + 48;
+  let current = groups[0].id;
+  for (const g of groups) {
+    const node = sectionEls.value[g.id];
+    if (!node) continue;
+    if (node.getBoundingClientRect().top <= threshold) current = g.id;
+  }
+  spyId.value = current;
 }
 
-watch([shard, category], () => { activeGroupId.value = ''; });
-watch(selectedGroup, group => {
-  preloadIcons(group ? [group] : []);
+function onScroll() {
+  if (spyRafId) return;
+  spyRafId = requestAnimationFrame(() => {
+    spyRafId = 0;
+    updateSpy();
+  });
+}
+
+function jumpToGroup(id) {
+  const el = scroller.value;
+  const target = sectionEls.value[id];
+  if (!el || !target) return;
+  spyId.value = id;
+  const offset = (toolbarHeight.value || 60) + 12;
+  const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - offset;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+}
+
+watch([shard, category], () => {
+  spyId.value = '';
+  sectionEls.value = {};
+  nextTick(() => {
+    scroller.value?.scrollTo({ top: 0 });
+  });
+});
+watch(visibleGroups, groups => {
+  if (groups.length) preloadIcons(groups.slice(0, 3));
 }, { immediate: true });
-
-function pickGroup(id) {
-  activeGroupId.value = id;
-}
 
 function clearFilters() {
   keyword.value = '';
@@ -476,7 +515,10 @@ watch(displayGroups, groups => {
   scheduleBackgroundIconWarmup([...activeGroups.value, ...groups]);
 }, { immediate: true });
 
-onUnmounted(cancelIdlePreload);
+onUnmounted(() => {
+  cancelIdlePreload();
+  if (spyRafId) window.cancelAnimationFrame(spyRafId);
+});
 
 function buildSavePayload(roomId, shardName, st) {
   const levelData = !!st.view?.levelDataInUse;
@@ -587,15 +629,22 @@ onMounted(() => selectShard(rooms.shards[0]));
 
 <template>
   <TabsRoot :model-value="shard" as-child @update:model-value="selectShard">
-    <UiCard flush fill class="world-options-card" aria-label="世界配置" :aria-busy="loading" :style="{ '--world-header-height': headerHeight + 'px' }">
+    <UiCard
+      flush
+      fill
+      class="world-options-card"
+      aria-label="世界配置"
+      :aria-busy="loading"
+      :style="{ '--world-toolbar-height': `${toolbarHeight || 60}px` }"
+    >
       <h2 class="sr-only">世界配置</h2>
-      <div ref="header" class="world-control-header z-10 shrink-0">
-        <div class="world-heading-row">
-          <div class="world-shard-controls">
+      <UiToolbar ref="toolbarRef" overlay aria-label="世界配置工具栏" leading-class="overflow-hidden">
+        <template #default="{ width }">
+          <template v-if="rooms.shards.length">
             <TabsList
-              v-if="rooms.shards.length"
+              v-if="width >= 900"
               ref="shardTabsRef"
-              class="world-shard-tabs"
+              class="world-shard-tabs shrink-0"
               :class="{ 'has-indicator': shardIndicator.ready.value }"
               aria-label="配置分片"
             >
@@ -610,134 +659,164 @@ onMounted(() => selectShard(rooms.shards[0]));
                 <span v-if="isShardDirty(s)" class="shard-tab-dirty" aria-hidden="true" />
               </TabsTrigger>
             </TabsList>
-            <Skeleton v-else-if="isInitialLoading" class="h-[31px] w-[198px] rounded-lg" aria-hidden="true" />
-            <template v-if="view">
-              <Badge variant="outline" class="world-type-label rounded-md">{{ worldLabel }}</Badge>
-              <PopoverRoot :key="shard">
-                <PopoverTrigger as-child>
-                  <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-foreground" aria-label="路径与说明" title="路径与说明">
-                    <Icon name="info" size="16" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverPortal>
-                  <PopoverContent class="world-details-popover" align="start" :side-offset="8" :collision-padding="12" aria-labelledby="world-details-title">
-                    <div class="flex items-center justify-between gap-3">
-                      <h3 id="world-details-title" class="text-sm font-semibold">路径与说明</h3>
-                      <PopoverClose as-child>
-                        <Button variant="ghost" size="icon-sm" aria-label="关闭路径与说明"><Icon name="x" size="14" /></Button>
-                      </PopoverClose>
-                    </div>
-                    <code class="world-details-path block break-all text-xs">{{ view.file }}</code>
-                    <p class="text-xs leading-relaxed text-muted-foreground">世界规则在重启后生效；世界生成只在建图时读取，已有地图不会重新生成。</p>
-                    <p v-if="levelDataInUse" class="text-xs leading-relaxed text-muted-foreground">此存档使用游戏生成的 leveldataoverride.lua，仅保存修改过的世界规则。</p>
-                    <p v-else class="text-xs leading-relaxed text-muted-foreground">使用 worldgenoverride.lua 覆写世界规则与生成项；预设与启用开关已直接展示在下方配置栏。</p>
-                  </PopoverContent>
-                </PopoverPortal>
-              </PopoverRoot>
-            </template>
-            <template v-else-if="isInitialLoading">
-              <Skeleton class="h-5 w-[54px] rounded-md" aria-hidden="true" />
-              <Skeleton class="size-7 rounded-lg" aria-hidden="true" />
-            </template>
-          </div>
-          <div v-if="view" class="world-main-actions">
-            <Badge variant="outline" class="world-count rounded-md" :class="{ 'is-changed': changedCount > 0, 'is-dirty': dirty }" role="status">
-              <span v-if="dirty" class="world-dirty-dot" aria-hidden="true" />
-              <span>已改 {{ changedCount }} 项</span>
-            </Badge>
-            <IconAction variant="outline" show-label="sm" icon="undo" label="重置" :disabled="!canReset || frozen || loading || saving" @click="resetAll" />
-            <IconAction show-label="sm" icon="save" :label="saving ? '保存中…' : '保存'" :disabled="!dirty || frozen || loading || saving" @click="save" />
-          </div>
-          <div v-else-if="isInitialLoading" class="world-main-actions" aria-hidden="true">
-            <Skeleton class="h-5 w-[66px] rounded-md" />
-            <Skeleton class="h-7 w-7 sm:w-[63px] rounded-lg" />
-            <Skeleton class="h-7 w-7 sm:w-[63px] rounded-lg" />
-          </div>
-        </div>
-        <div v-if="view && !loadError" class="world-toolbar">
-          <div class="world-category-controls">
-            <div ref="categorySegRef" class="seg" :class="{ 'has-indicator': categoryIndicator.ready.value }" role="group" aria-label="配置类别">
-              <span
-                aria-hidden="true"
-                class="tab-pill-indicator"
-                :class="{ 'is-animated': categoryIndicator.animated.value }"
-                :style="categoryIndicator.style.value"
-              />
-              <button
-                class="seg-btn"
-                :class="{ 'is-active': category === 'settings' }"
-                :aria-pressed="category === 'settings'"
-                type="button"
-                @pointerenter="preloadIcons(settingsGroups.slice(0, 1))"
-                @focus="preloadIcons(settingsGroups.slice(0, 1))"
-                @click="pickCategory('settings')"
-              >
-                <span>世界规则</span>
-                <span class="seg-count">{{ categoryCounts.settings }}</span>
-              </button>
-              <button
-                class="seg-btn"
-                :class="{ 'is-active': category === 'worldgen', 'has-icon': worldGenerated }"
-                :aria-pressed="category === 'worldgen'"
-                type="button"
-                @pointerenter="preloadIcons(worldgenGroups.slice(0, 1))"
-                @focus="preloadIcons(worldgenGroups.slice(0, 1))"
-                @click="pickCategory('worldgen')"
-              >
-                <PhLockSimple v-if="worldGenerated" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>世界生成</span>
-                <span class="seg-count">{{ categoryCounts.worldgen }}</span>
-              </button>
-            </div>
-          </div>
-          <div class="world-search-wrap">
-            <PhMagnifyingGlass class="world-search-icon" aria-hidden="true" />
-            <Input v-model="keyword" aria-label="搜索世界配置" placeholder="搜索选项（中英文均可）" class="world-search rounded-md pl-8 pr-8" />
-            <button
-              v-if="keyword"
-              type="button"
-              class="world-search-clear"
-              aria-label="清空搜索"
-              @click="keyword = ''"
-            >
-              <PhX class="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-          <label class="world-only-changed">
-            <Switch v-model="onlyChanged" aria-label="只看已改动" />
-            <span>只看已改动</span>
-          </label>
-        </div>
-        <div v-else-if="isInitialLoading" class="world-toolbar" aria-hidden="true">
-          <div class="world-category-controls">
-            <Skeleton class="h-[31px] w-full sm:w-[210px] rounded-lg" />
-          </div>
-          <div class="world-search-wrap">
-            <Skeleton class="h-[30px] sm:h-8 w-full rounded-md" />
-          </div>
-          <div class="world-only-changed">
-            <Skeleton class="h-[18px] w-8 rounded-full" />
-            <Skeleton class="h-3.5 w-[60px] rounded-sm" />
-          </div>
-        </div>
-      </div>
+            <Select v-else :model-value="shard" :disabled="saving" @update:model-value="selectShard">
+              <SelectTrigger aria-label="配置分片" class="h-8 w-auto min-w-[84px] max-w-[180px] shrink-0 rounded-lg px-related text-xs shadow-none">
+                <SelectValue as-child>
+                  <span class="flex min-w-0 items-center gap-related">
+                    <span v-if="isShardDirty(shard)" class="shard-tab-dirty" aria-hidden="true" />
+                    <span class="truncate font-medium">{{ labelOf(shard) }}</span>
+                    <span v-if="view && width >= 680" class="truncate text-2xs text-muted-foreground">· {{ worldLabel }}</span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" align="start">
+                <SelectGroup>
+                  <SelectItem v-for="s in rooms.shards" :key="s" :value="s">
+                    <span class="flex items-center gap-2">
+                      <span>{{ labelOf(s) }}</span>
+                      <span v-if="isShardDirty(s)" class="shard-tab-dirty" aria-hidden="true" />
+                    </span>
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </template>
+          <Skeleton v-else-if="isInitialLoading" class="h-8 w-28 shrink-0 rounded-lg" aria-hidden="true" />
 
-      <TabsContent ref="content" :value="shard" class="min-h-0 flex-1 overflow-hidden outline-none" aria-label="世界配置列表">
-        <div v-if="isInitialLoading" role="status" aria-label="正在加载世界配置" class="flex h-full min-h-0 flex-col overflow-hidden">
-          <span class="sr-only">正在加载世界配置…</span>
-          <div class="world-workspace">
-            <div class="world-group-nav" aria-hidden="true">
+          <template v-if="view">
+            <Badge v-if="width >= 900" variant="outline" class="world-type-label shrink-0 rounded-md">{{ worldLabel }}</Badge>
+
+            <template v-if="!loadError">
               <div
-                v-for="(w, idx) in SKELETON_NAV_WIDTHS"
-                :key="idx"
-                class="world-skeleton-nav-item"
-                :class="{ 'is-active': idx === 0 }"
+                v-if="width >= 640"
+                ref="categorySegRef"
+                class="seg shrink-0"
+                :class="{ 'has-indicator': categoryIndicator.ready.value }"
+                role="group"
+                aria-label="配置类别"
               >
-                <Skeleton class="h-3.5 rounded-sm" :class="w" />
-                <Skeleton v-if="idx === 0" class="h-[18px] w-5 rounded-full" />
+                <span
+                  aria-hidden="true"
+                  class="tab-pill-indicator"
+                  :class="{ 'is-animated': categoryIndicator.animated.value }"
+                  :style="categoryIndicator.style.value"
+                />
+                <button
+                  class="seg-btn"
+                  :class="{ 'is-active': category === 'settings' }"
+                  :aria-pressed="category === 'settings'"
+                  type="button"
+                  @pointerenter="preloadIcons(settingsGroups.slice(0, 2))"
+                  @focus="preloadIcons(settingsGroups.slice(0, 2))"
+                  @click="pickCategory('settings')"
+                >
+                  <span>世界规则</span>
+                  <span class="seg-count">{{ categoryCounts.settings }}</span>
+                </button>
+                <button
+                  class="seg-btn"
+                  :class="{ 'is-active': category === 'worldgen', 'has-icon': worldGenerated }"
+                  :aria-pressed="category === 'worldgen'"
+                  type="button"
+                  @pointerenter="preloadIcons(worldgenGroups.slice(0, 2))"
+                  @focus="preloadIcons(worldgenGroups.slice(0, 2))"
+                  @click="pickCategory('worldgen')"
+                >
+                  <PhLockSimple v-if="worldGenerated" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span>世界生成</span>
+                  <span class="seg-count">{{ categoryCounts.worldgen }}</span>
+                </button>
               </div>
-            </div>
-            <div class="world-group-content" aria-hidden="true">
+              <Select v-else :model-value="category" @update:model-value="pickCategory">
+                <SelectTrigger aria-label="配置类别" class="h-8 w-auto shrink-0 rounded-lg px-related text-xs shadow-none">
+                  <SelectValue as-child>
+                    <span class="flex items-center gap-tight whitespace-nowrap">
+                      <PhLockSimple v-if="worldGenerated && category === 'worldgen'" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span>{{ category === 'settings' ? '世界规则' : '世界生成' }}</span>
+                      <span class="text-2xs text-muted-foreground tabular-nums">{{ categoryCounts[category] }}</span>
+                    </span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent position="popper" align="start">
+                  <SelectGroup>
+                    <SelectItem value="settings">世界规则（{{ categoryCounts.settings }}）</SelectItem>
+                    <SelectItem value="worldgen">{{ worldGenerated ? '世界生成（只读 · ' : '世界生成（' }}{{ categoryCounts.worldgen }}）</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <label v-if="width >= 820" class="world-only-changed shrink-0">
+                <Switch v-model="onlyChanged" aria-label="只看已改动" />
+                <span>只看已改动</span>
+              </label>
+              <Tooltip v-else>
+                <TooltipTrigger as-child>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    class="size-8 shrink-0 rounded-lg shadow-none"
+                    :class="onlyChanged ? 'world-filter-active' : 'text-muted-foreground'"
+                    aria-label="只看已改动"
+                    :aria-pressed="onlyChanged"
+                    @click="onlyChanged = !onlyChanged"
+                  >
+                    <PhFunnel class="size-3.5" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{{ onlyChanged ? '仅显示已改动项（点击显示全部）' : '只看已改动项' }}</TooltipContent>
+              </Tooltip>
+            </template>
+          </template>
+          <template v-else-if="isInitialLoading">
+            <Skeleton class="h-8 w-36 shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton class="size-8 shrink-0 rounded-lg" aria-hidden="true" />
+          </template>
+        </template>
+
+        <template #actions="{ width }">
+          <template v-if="view">
+            <PopoverRoot :key="shard">
+              <PopoverTrigger as-child>
+                <Button variant="ghost" size="icon-sm" class="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground" aria-label="路径与说明" title="路径与说明">
+                  <Icon name="info" size="16" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent class="world-details-popover" align="end" :side-offset="8" :collision-padding="12" aria-labelledby="world-details-title">
+                  <div class="flex items-center justify-between gap-3">
+                    <h3 id="world-details-title" class="text-sm font-semibold">路径与说明</h3>
+                    <PopoverClose as-child>
+                      <Button variant="ghost" size="icon-sm" aria-label="关闭路径与说明"><Icon name="x" size="14" /></Button>
+                    </PopoverClose>
+                  </div>
+                  <code class="world-details-path block break-all text-xs">{{ view.file }}</code>
+                  <p class="text-xs leading-relaxed text-muted-foreground">世界规则在重启后生效；世界生成只在建图时读取，已有地图不会重新生成。</p>
+                  <p v-if="levelDataInUse" class="text-xs leading-relaxed text-muted-foreground">此存档使用游戏生成的 leveldataoverride.lua，仅保存修改过的世界规则。</p>
+                  <p v-else class="text-xs leading-relaxed text-muted-foreground">使用 worldgenoverride.lua 覆写世界规则与生成项；预设与启用开关已直接展示在下方配置栏。</p>
+                </PopoverContent>
+              </PopoverPortal>
+            </PopoverRoot>
+            <IconAction variant="outline" :show-label="width >= 960" icon="undo" label="重置" :disabled="!canReset || frozen || loading || saving" @click="resetAll" />
+            <Button size="sm" class="h-8 shrink-0 gap-related rounded-lg px-group text-xs" :disabled="!dirty || frozen || loading || saving" @click="save">
+              <PhFloppyDisk class="size-3.5" aria-hidden="true" />
+              <span>{{ saving ? '保存中…' : '保存' }}</span>
+              <span v-if="changedCount > 0 && !saving" class="world-save-count tabular-nums">{{ changedCount }}</span>
+            </Button>
+          </template>
+          <template v-else-if="isInitialLoading">
+            <Skeleton class="size-8 shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton class="h-8 w-16 shrink-0 rounded-lg" aria-hidden="true" />
+          </template>
+        </template>
+      </UiToolbar>
+
+      <TabsContent :value="shard" class="flex min-h-0 flex-1 flex-col overflow-hidden outline-none" aria-label="世界配置列表">
+        <div v-if="isInitialLoading" role="status" aria-label="正在加载世界配置" class="world-flow-layout">
+          <span class="sr-only">正在加载世界配置…</span>
+          <UiOutline title="目录" loading :skeleton-widths="SKELETON_NAV_WIDTHS" />
+          <div class="world-scroller-stage">
+            <div class="world-scroller" aria-hidden="true">
               <div class="opt-group-head">
                 <div class="opt-group-meta">
                   <Skeleton class="h-4 w-10 rounded-sm" />
@@ -759,125 +838,130 @@ onMounted(() => selectShard(rooms.shards[0]));
             </div>
           </div>
         </div>
-        <Empty v-else-if="!rooms.current">
-          <EmptyDescription>还没有可配置的房间，请先在「房间管理」新建一个房间。</EmptyDescription>
-          <EmptyContent>
-            <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
-          </EmptyContent>
-        </Empty>
+
+        <div v-else-if="!rooms.current" class="world-empty-state">
+          <Empty>
+            <EmptyDescription>还没有可配置的房间，请先在「房间管理」新建一个房间。</EmptyDescription>
+            <EmptyContent>
+              <Button size="sm" variant="outline" @click="ui.openRoomEditor()">前往新建房间</Button>
+            </EmptyContent>
+          </Empty>
+        </div>
+
         <div v-else-if="loadError" role="alert" class="world-error-state">
           <Icon name="alert" size="18" class="text-destructive" />
           <p class="text-sm font-medium text-destructive">读取失败：{{ loadError }}</p>
           <p class="text-xs text-muted-foreground">检查面板服务与存档目录权限后可重试读取当前分片配置。</p>
           <Button size="sm" variant="outline" class="mt-1" @click="load(shard)">重新加载</Button>
         </div>
+
         <div
           v-else-if="view"
-          data-slot="page-scroll"
-          class="flex h-full min-h-0 flex-col overflow-hidden transition-opacity duration-150"
+          class="world-flow-layout transition-opacity duration-150"
           :class="{ 'opacity-65': loading && loadedShard !== shard }"
         >
-          <div v-if="!levelDataInUse" role="region" aria-label="预设与启用" class="world-presets-bar shrink-0">
-            <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-              <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
-                <FieldLabel for="w-worldgen">世界生成预设</FieldLabel>
-                <Select v-model="worldgenPreset" :disabled="worldgenFrozen || loading || saving">
-                  <SelectTrigger id="w-worldgen" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="worldgenPreset || '选择预设'" /></SelectTrigger>
-                  <SelectContent position="popper" align="start">
-                    <SelectGroup>
-                      <SelectItem v-for="p in worldgenPresets" :key="p.data" :value="p.data">{{ p.label ? p.label + '（' + p.data + '）' : p.data }}</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
-                <FieldLabel for="w-settings">世界规则预设</FieldLabel>
-                <Select v-model="settingsPreset" :disabled="frozen || loading || saving">
-                  <SelectTrigger id="w-settings" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="settingsPreset || '选择预设'" /></SelectTrigger>
-                  <SelectContent position="popper" align="start">
-                    <SelectGroup>
-                      <SelectItem v-for="p in settingsPresets" :key="p.data" :value="p.data">{{ p.label ? p.label + '（' + p.data + '）' : p.data }}</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <label class="world-enabled flex h-8 items-center gap-2 text-xs font-medium">
-                <Switch v-model="enabled" aria-label="启用本文件" :disabled="frozen || loading || saving" />
-                <span>启用本文件</span>
-              </label>
-            </div>
-          </div>
-          <div v-if="frozen || (!enabled && !levelDataInUse) || presetMismatch" class="world-notices shrink-0">
-            <div v-if="frozen" role="status" class="world-notice">
-              <Icon name="alert" size="15" class="shrink-0" />
-              <span class="min-w-0 flex-1">服务器运行中，配置已冻结。请先在「概览」关闭服务器再修改。</span>
-              <Button size="sm" variant="outline" class="h-6 shrink-0 px-2 text-xs" @click="ui.select('overview')">前往概览</Button>
-            </div>
-            <div v-if="!enabled && !levelDataInUse" class="world-notice">
-              <Icon name="info" size="15" class="shrink-0" />
-              <span>已关闭 override_enabled，本文件中的设置不会应用。</span>
-            </div>
-            <div v-if="presetMismatch" role="alert" class="world-notice world-notice-danger">
-              <Icon name="alert" size="15" class="shrink-0" />
-              <span>
-                预设 {{ worldgenPreset }} 与 {{ shardHint }} 类型不一致。
-                {{ worldGenerated ? '地图已生成，修改预设不会重建地图。' : '请在上方「世界生成预设」中选择匹配的预设后再启动。' }}
-              </span>
-            </div>
-          </div>
-          <div class="world-workspace">
-            <nav
-              v-if="activeGroups.length"
-              ref="groupNav"
-              class="world-group-nav"
-              :class="{ 'has-indicator': groupIndicator.ready.value }"
-              aria-label="配置分组"
+          <UiOutline
+            v-if="outlineItems.length"
+            title="目录"
+            aria-label="配置分组目录"
+            :items="outlineItems"
+            :active-id="activeAnchorId"
+            @select="jumpToGroup"
+            @preload="onOutlinePreload"
+          />
+
+          <div class="world-scroller-stage">
+            <div
+              ref="scroller"
+              data-slot="page-scroll"
+              class="world-scroller"
+              tabindex="0"
+              role="region"
+              aria-label="世界配置选项"
+              @scroll="onScroll"
             >
-              <span
-                aria-hidden="true"
-                class="world-group-indicator"
-                :class="{ 'is-animated': groupIndicator.animated.value }"
-                :style="groupIndicator.style.value"
-              />
-              <button
-                v-for="g in activeGroups"
-                :key="g.id"
-                type="button"
-                :aria-current="selectedGroup?.id === g.id ? 'true' : undefined"
-                :aria-controls="selectedGroup?.id === g.id ? 'world-active-group' : undefined"
-                :disabled="!visibleGroups.some(visible => visible.id === g.id)"
-                @pointerenter="preloadIcons([g])"
-                @focus="preloadIcons([g])"
-                @click="pickGroup(g.id)"
-              >
-                <span class="world-group-nav-label">{{ g.label || g.id }}</span>
-                <span v-if="g.options.some(isChanged)" class="world-group-changes" :aria-label="g.options.filter(isChanged).length + ' 项已修改'">{{ g.options.filter(isChanged).length }}</span>
-              </button>
-            </nav>
-            <div class="world-group-content" data-slot="world-options-scroll" tabindex="0" role="region" aria-label="世界配置选项">
-              <Transition name="panel-switch" mode="out-in" @before-enter="onGroupBeforeEnter" @after-enter="scrollToGroupPanel">
-                <Empty v-if="!selectedGroup" :key="`${displayedShard}:${category}:empty`">
-                  <EmptyDescription>{{ onlyChanged && keyword.trim() ? '当前搜索条件下没有已改动的选项' : onlyChanged ? '当前分类下还没有已改动的选项' : '没有找到匹配的配置项' }}</EmptyDescription>
-                  <EmptyContent v-if="hasActiveFilter" class="flex-row flex-wrap justify-center gap-2">
-                    <Button v-if="keyword.trim()" size="sm" variant="outline" @click="keyword = ''">清空搜索</Button>
-                    <Button v-if="onlyChanged" size="sm" variant="outline" @click="onlyChanged = false">显示全部选项</Button>
-                    <Button v-if="keyword.trim() && onlyChanged" size="sm" variant="ghost" @click="clearFilters">重置筛选</Button>
-                  </EmptyContent>
-                </Empty>
-                <OptionGroupPanel
-                  v-else
-                  id="world-active-group"
-                  :key="`${displayedShard}:${category}:${selectedGroup.id}`"
-                  ref="groupPanel"
-                  :group="selectedGroup"
-                  :value-of="valueOf"
-                  :is-changed="isChanged"
-                  :disabled="loading || saving || frozen || (worldGenerated && category === 'worldgen')"
-                  @change="onOptionChange"
-                  @reset-group="resetGroup"
-                />
-              </Transition>
+              <div v-if="!levelDataInUse" role="region" aria-label="预设与启用" class="world-presets-bar mb-panel">
+                <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+                  <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
+                    <FieldLabel for="w-worldgen">世界生成预设</FieldLabel>
+                    <Select v-model="worldgenPreset" :disabled="worldgenFrozen || loading || saving">
+                      <SelectTrigger id="w-worldgen" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="worldgenPreset || '选择预设'" /></SelectTrigger>
+                      <SelectContent position="popper" align="start">
+                        <SelectGroup>
+                          <SelectItem v-for="p in worldgenPresets" :key="p.data" :value="p.data">{{ p.label ? p.label + '（' + p.data + '）' : p.data }}</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
+                    <FieldLabel for="w-settings">世界规则预设</FieldLabel>
+                    <Select v-model="settingsPreset" :disabled="frozen || loading || saving">
+                      <SelectTrigger id="w-settings" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="settingsPreset || '选择预设'" /></SelectTrigger>
+                      <SelectContent position="popper" align="start">
+                        <SelectGroup>
+                          <SelectItem v-for="p in settingsPresets" :key="p.data" :value="p.data">{{ p.label ? p.label + '（' + p.data + '）' : p.data }}</SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <label class="world-enabled flex h-8 items-center gap-2 text-xs font-medium">
+                    <Switch v-model="enabled" aria-label="启用本文件" :disabled="frozen || loading || saving" />
+                    <span>启用本文件</span>
+                  </label>
+                </div>
+              </div>
+
+              <div v-if="frozen || (!enabled && !levelDataInUse) || presetMismatch" class="world-notices mb-panel">
+                <div v-if="frozen" role="status" class="world-notice">
+                  <Icon name="alert" size="15" class="shrink-0" />
+                  <span class="min-w-0 flex-1">服务器运行中，配置已冻结。请先在「概览」关闭服务器再修改。</span>
+                  <Button size="sm" variant="outline" class="h-6 shrink-0 px-2 text-xs" @click="ui.select('overview')">前往概览</Button>
+                </div>
+                <div v-if="!enabled && !levelDataInUse" class="world-notice">
+                  <Icon name="info" size="15" class="shrink-0" />
+                  <span>已关闭 override_enabled，本文件中的设置不会应用。</span>
+                </div>
+                <div v-if="presetMismatch" role="alert" class="world-notice world-notice-danger">
+                  <Icon name="alert" size="15" class="shrink-0" />
+                  <span>
+                    预设 {{ worldgenPreset }} 与 {{ shardHint }} 类型不一致。
+                    {{ worldGenerated ? '地图已生成，修改预设不会重建地图。' : '请在上方「世界生成预设」中选择匹配的预设后再启动。' }}
+                  </span>
+                </div>
+              </div>
+
+              <Empty v-if="!visibleGroups.length" class="py-12">
+                <EmptyDescription>{{ onlyChanged && keyword.trim() ? '当前搜索条件下没有已改动的选项' : onlyChanged ? '当前分类下还没有已改动的选项' : '没有找到匹配的配置项' }}</EmptyDescription>
+                <EmptyContent v-if="hasActiveFilter" class="flex-row flex-wrap justify-center gap-2">
+                  <Button v-if="keyword.trim()" size="sm" variant="outline" @click="keyword = ''">清空搜索</Button>
+                  <Button v-if="onlyChanged" size="sm" variant="outline" @click="onlyChanged = false">显示全部选项</Button>
+                  <Button v-if="keyword.trim() && onlyChanged" size="sm" variant="ghost" @click="clearFilters">重置筛选</Button>
+                </EmptyContent>
+              </Empty>
+              <div v-else class="flex flex-col gap-8">
+                <div
+                  v-for="g in visibleGroups"
+                  :key="`${displayedShard}:${category}:${g.id}`"
+                  :ref="(el) => setSectionRef(g.id, el)"
+                  class="world-flow-section"
+                >
+                  <OptionGroupPanel
+                    :group="g"
+                    :value-of="valueOf"
+                    :is-changed="isChanged"
+                    :disabled="loading || saving || frozen || (worldGenerated && category === 'worldgen')"
+                    @change="onOptionChange"
+                    @reset-group="resetGroup"
+                  />
+                </div>
+              </div>
             </div>
+
+            <UiFloatingSearch
+              v-model="keyword"
+              label="搜索世界配置"
+              placeholder="搜索选项（中英文均可）"
+            />
           </div>
         </div>
       </TabsContent>

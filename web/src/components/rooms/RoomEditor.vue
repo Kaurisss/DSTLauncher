@@ -6,12 +6,12 @@
 // 切换编辑对象时由父组件用 :key 重建本组件，因此不需要 watch 同步。
 
 import { computed, reactive, ref, useSlots } from 'vue';
-import {
-  PhEye, PhEyeSlash, PhGear, PhInfo, PhKey, PhSlidersHorizontal, PhStack, PhUsers,
-} from '@phosphor-icons/vue';
+import { useElementSize } from '@vueuse/core';
+import { PhEye, PhEyeSlash, PhInfo } from '@phosphor-icons/vue';
 
 import UiCard from '@/components/ui/UiCard.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
+import UiOutline from '@/components/ui/UiOutline.vue';
 import UiToolbar from '@/components/ui/UiToolbar.vue';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
@@ -27,7 +27,6 @@ import { Input } from '@/components/ui/input';
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { useSlidingIndicator } from '@/composables/useSlidingIndicator.js';
 import { useRoomsStore } from '@/stores/rooms.js';
 import { guard, toast } from '@/lib/toast.js';
 import { GAME_MODE_LABEL, TICK_RATE_LABEL, LANGUAGE_LABEL } from '@/lib/format.js';
@@ -109,22 +108,22 @@ const saving = ref(false);
 const saveError = ref('');
 const showToken = ref(false);
 const scrollPane = ref(null);
-const sectionNavRef = ref(null);
+const toolbarRef = ref(null);
+const { height: toolbarHeight } = useElementSize(toolbarRef, { width: 0, height: 60 }, { box: 'border-box' });
 const shardEditorRef = ref(null);
 defineExpose({ saving });
 
 const hasAccessSlot = computed(() => !isNew.value && !!slots.access);
 const formSections = [
-  { key: 'general', label: '基础与规则', desc: '房间名称、玩法参数与游戏行为开关', icon: PhSlidersHorizontal },
-  { key: 'network', label: '联机与令牌', desc: '在线认证令牌、局域网与离线模式设置', icon: PhKey },
-  { key: 'shards', label: '世界分片', desc: '配置房间的世界进程、端口分配与启停状态', icon: PhStack },
-  { key: 'advanced', label: '高级网络', desc: '服务端 Tick 频率与多世界分片通信参数', icon: PhGear },
+  { key: 'general', label: '基础与规则', desc: '房间名称、玩法参数与游戏行为开关' },
+  { key: 'network', label: '联机与令牌', desc: '在线认证令牌、局域网与离线模式设置' },
+  { key: 'shards', label: '世界分片', desc: '配置房间的世界进程、端口分配与启停状态' },
+  { key: 'advanced', label: '高级网络', desc: '服务端 Tick 频率与多世界分片通信参数' },
 ];
 const accessSection = {
   key: 'access',
   label: '管理员与名单',
   desc: '维护房间管理员、黑名单与白名单（直接写入磁盘文件）',
-  icon: PhUsers,
 };
 
 const validSectionKeys = computed(() => [
@@ -151,11 +150,31 @@ const isDirty = computed(() => !isNew.value && JSON.stringify(form) !== initialS
 const tokenOptional = computed(() => form.lanOnly || form.offline);
 const tokenMissing = computed(() => !tokenOptional.value && !form.token.trim());
 const enabledShardCount = computed(() => form.shards.filter(s => !s.disabled).length);
-const sectionIndicator = useSlidingIndicator(
-  sectionNavRef,
-  'button[aria-current="page"]',
-  () => [currentSection.value, hasAccessSlot.value, tokenMissing.value, enabledShardCount.value, form.shards.length],
-);
+const outlineGroups = computed(() => {
+  const groups = [
+    {
+      key: 'config',
+      title: '房间配置',
+      items: formSections.map(item => {
+        if (item.key === 'network' && tokenMissing.value) {
+          return { id: item.key, label: item.label, badge: '缺令牌', badgeTone: 'warning' };
+        }
+        if (item.key === 'shards') {
+          return { id: item.key, label: item.label, badge: `${enabledShardCount.value}/${form.shards.length}`, badgeTone: 'muted' };
+        }
+        return { id: item.key, label: item.label };
+      }),
+    },
+  ];
+  if (hasAccessSlot.value) {
+    groups.push({
+      key: 'instant',
+      title: '即时写入',
+      items: [{ id: accessSection.key, label: accessSection.label }],
+    });
+  }
+  return groups;
+});
 
 const gameModes = computed(() => (props.meta && props.meta.gameModes) || Object.keys(GAME_MODE_LABEL));
 const tickRates = computed(() => (props.meta && props.meta.tickRates) || [15, 30, 60]);
@@ -256,113 +275,51 @@ async function save() {
 </script>
 
 <template>
-  <UiCard flush fill class="room-editor min-w-0">
-    <UiToolbar aria-label="房间编辑工具栏" class="border-b border-border">
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button variant="ghost" size="icon-sm" aria-label="返回房间列表" :disabled="saving" @click="emit('close')">
-            <Icon name="chevron" class="rotate-180" size="16" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>返回房间列表</TooltipContent>
-      </Tooltip>
-      <Separator orientation="vertical" class="h-4 self-center" />
-      <h2 class="truncate text-sm font-semibold">{{ isNew ? '新建房间' : '编辑房间：' + form.name }}</h2>
-      <Badge v-if="!isNew" variant="secondary" class="hidden shrink-0 font-mono text-2xs lg:inline-flex">
-        {{ room.key || 'Cluster_' + form.id }}
-      </Badge>
-      <Badge
-        v-if="isDirty"
-        variant="outline"
-        class="hidden shrink-0 border-warning/30 bg-warning-soft text-2xs font-normal text-warning sm:inline-flex"
-      >
-        未保存更改
-      </Badge>
-      <template #actions>
+  <UiCard flush fill class="room-editor min-w-0" :style="{ '--outline-top-offset': `${toolbarHeight || 60}px` }">
+    <UiToolbar ref="toolbarRef" overlay aria-label="房间编辑工具栏" leading-class="overflow-hidden">
+      <template #default="{ width }">
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-sm" class="shrink-0" aria-label="返回房间列表" :disabled="saving" @click="emit('close')">
+              <Icon name="chevron" class="rotate-180" size="16" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>返回房间列表</TooltipContent>
+        </Tooltip>
+        <Separator orientation="vertical" class="h-4 shrink-0 self-center" />
+        <h2 class="truncate text-sm font-semibold">{{ isNew ? '新建房间' : '编辑房间：' + form.name }}</h2>
+        <Badge v-if="!isNew && (!width || width >= 760)" variant="secondary" class="shrink-0 font-mono text-2xs">
+          {{ room.key || 'Cluster_' + form.id }}
+        </Badge>
+        <Badge
+          v-if="isDirty && (!width || width >= 600)"
+          variant="outline"
+          class="shrink-0 border-warning/30 bg-warning-soft text-2xs font-normal text-warning"
+        >
+          未保存更改
+        </Badge>
+      </template>
+      <template #actions="{ width }">
         <ConfigPreviewDialog v-if="!isNew" :room="room" show-label="sm" />
-        <IconAction variant="outline" show-label icon="x" label="取消" :disabled="saving" @click="emit('close')" />
-        <IconAction show-label icon="save" :label="saving ? '保存中…' : '保存'" :disabled="saving" @click="save" />
+        <IconAction variant="outline" :show-label="!width || width >= 520" icon="x" label="取消" :disabled="saving" @click="emit('close')" />
+        <IconAction :show-label="!width || width >= 480" icon="save" :label="saving ? '保存中…' : '保存'" :disabled="saving" @click="save" />
       </template>
     </UiToolbar>
 
-    <div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden md:grid-cols-[196px_minmax(0,1fr)] md:grid-rows-none">
-      <!-- 左侧分区导航（移动端退化为顶部横向滚动胶囊栏） -->
-      <nav
-        ref="sectionNavRef"
+    <div class="room-editor-layout">
+      <UiOutline
         aria-label="房间配置分组"
-        class="relative flex shrink-0 items-center gap-tight overflow-x-auto border-b border-border bg-muted/30 px-group py-related md:flex-col md:items-stretch md:overflow-x-visible md:overflow-y-auto md:border-r md:border-b-0 md:p-group"
-      >
-        <span
-          aria-hidden="true"
-          class="sliding-nav-indicator pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-card shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent"
-          :class="{ 'is-animated': sectionIndicator.animated.value }"
-          :style="sectionIndicator.style.value"
-        />
-
-        <span class="relative z-10 hidden px-related pb-tight text-2xs font-medium tracking-wider text-muted-foreground md:block">
-          房间配置
-        </span>
-
-        <button
-          v-for="item in formSections"
-          :key="item.key"
-          type="button"
-          :aria-current="currentSection === item.key ? 'page' : undefined"
-          :class="[
-            'relative z-10 flex h-[32px] shrink-0 items-center gap-related rounded-lg px-related text-left text-sm transition-colors md:h-[34px] md:w-full',
-            currentSection === item.key
-              ? (sectionIndicator.ready.value
-                ? 'font-medium text-foreground'
-                : 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent')
-              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-          ]"
-          @click="selectSection(item.key)"
-        >
-          <component :is="item.icon" class="size-4 shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ item.label }}</span>
-          <span
-            v-if="item.key === 'network' && tokenMissing"
-            class="ml-auto inline-flex h-5 shrink-0 items-center rounded-sm bg-warning-soft px-related text-2xs font-medium leading-none text-warning"
-          >
-            缺令牌
-          </span>
-          <span
-            v-else-if="item.key === 'shards'"
-            class="ml-auto shrink-0 text-2xs text-muted-foreground tabular-nums"
-          >
-            {{ enabledShardCount }}/{{ form.shards.length }}
-          </span>
-        </button>
-
-        <template v-if="hasAccessSlot">
-          <div aria-hidden="true" class="relative z-10 mx-tight h-4 w-px shrink-0 bg-border md:mx-0 md:my-related md:h-px md:w-full" />
-          <span class="relative z-10 hidden px-related pb-tight text-2xs font-medium tracking-wider text-muted-foreground md:block">
-            即时写入
-          </span>
-          <button
-            type="button"
-            :aria-current="currentSection === accessSection.key ? 'page' : undefined"
-            :class="[
-              'relative z-10 flex h-[32px] shrink-0 items-center gap-related rounded-lg px-related text-left text-sm transition-colors md:h-[34px] md:w-full',
-              currentSection === accessSection.key
-                ? (sectionIndicator.ready.value
-                  ? 'font-medium text-foreground'
-                  : 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent')
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            ]"
-            @click="selectSection(accessSection.key)"
-          >
-            <component :is="accessSection.icon" class="size-4 shrink-0" aria-hidden="true" />
-            <span class="truncate">{{ accessSection.label }}</span>
-          </button>
-        </template>
-      </nav>
+        :groups="outlineGroups"
+        :active-id="currentSection"
+        current-value="page"
+        @select="selectSection"
+      />
 
       <!-- 右侧内容区 -->
       <div
         ref="scrollPane"
         data-slot="page-scroll"
-        class="room-form min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel md:p-section"
+        class="room-form"
         tabindex="0"
         role="region"
         aria-label="房间编辑内容"

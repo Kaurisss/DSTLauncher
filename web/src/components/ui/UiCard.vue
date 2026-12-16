@@ -31,6 +31,6 @@ onUpdated(syncScrollShadow);
       </div>
       <div v-if="$slots.actions" class="ml-auto flex flex-wrap items-center gap-related"><slot name="actions" /></div>
     </CardHeader>
-    <CardContent :class="cn('min-h-0 flex-1', fill && 'flex flex-col overflow-hidden', flush ? 'p-0' : 'px-panel pt-0 pb-panel')"><slot /></CardContent>
+    <CardContent :class="cn('min-h-0 flex-1', fill && 'relative flex flex-col overflow-hidden', flush ? 'p-0' : 'px-panel pt-0 pb-panel')"><slot /></CardContent>
   </Card>
 </template>

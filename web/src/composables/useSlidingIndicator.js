@@ -22,12 +22,52 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
   let observedContainer = null;
   let observedActive = null;
   let enableAnimFrame = 0;
+  let currentAnim = null;
+  let animSeq = 0;
 
   function cancelAnimFrame() {
     if (enableAnimFrame && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
       window.cancelAnimationFrame(enableAnimFrame);
     }
     enableAnimFrame = 0;
+  }
+
+  function cancelRunningAnimation() {
+    if (currentAnim) {
+      currentAnim.cancel();
+      currentAnim = null;
+    }
+  }
+
+  function prefersReducedMotion() {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function sameRect(a, b) {
+    return Math.abs(a.left - b.left) <= 0.5
+      && Math.abs(a.top - b.top) <= 0.5
+      && Math.abs(a.width - b.width) <= 0.5
+      && Math.abs(a.height - b.height) <= 0.5;
+  }
+
+  function readCurrentVisualRect(container, indicator) {
+    if (!indicator || !currentAnim || currentAnim.playState !== 'running') {
+      return { ...rect.value };
+    }
+    const cRect = container.getBoundingClientRect();
+    const iRect = indicator.getBoundingClientRect();
+    if (cRect.width <= 0 || iRect.width <= 0 || iRect.height <= 0) {
+      return { ...rect.value };
+    }
+    const scaleX = container.offsetWidth > 0 ? cRect.width / container.offsetWidth : 1;
+    const scaleY = container.offsetHeight > 0 ? cRect.height / container.offsetHeight : 1;
+    return {
+      left: (iRect.left - cRect.left) / scaleX - container.clientLeft + container.scrollLeft,
+      top: (iRect.top - cRect.top) / scaleY - container.clientTop + container.scrollTop,
+      width: iRect.width / scaleX,
+      height: iRect.height / scaleY,
+    };
   }
 
   function disconnectActiveObserver() {
@@ -37,6 +77,8 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
 
   function disconnectAll() {
     cancelAnimFrame();
+    ++animSeq;
+    cancelRunningAnimation();
     containerObserver?.disconnect();
     containerObserver = null;
     observedContainer = null;
@@ -74,7 +116,7 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
     });
   }
 
-  function measure() {
+  function measure({ animate = false } = {}) {
     const container = unrefElement(containerRef);
     if (!container || typeof container.getBoundingClientRect !== 'function') {
       ready.value = false;
@@ -89,17 +131,22 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
     observeActive(active);
 
     if (!active) {
+      ++animSeq;
+      cancelRunningAnimation();
       visible.value = false;
       return;
     }
 
+    let nextRect;
     // 优先使用布局坐标（offsetParent === container），完全不受父级入场 scale/translate 变换影响。
     if (active.offsetParent === container) {
       if (active.offsetWidth === 0 || active.offsetHeight === 0) {
+        ++animSeq;
+        cancelRunningAnimation();
         visible.value = false;
         return;
       }
-      rect.value = {
+      nextRect = {
         left: active.offsetLeft,
         top: active.offsetTop,
         width: active.offsetWidth,
@@ -109,10 +156,12 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
       const cRect = container.getBoundingClientRect();
       const eRect = active.getBoundingClientRect();
       if (cRect.width === 0 || eRect.width === 0 || eRect.height === 0) {
+        ++animSeq;
+        cancelRunningAnimation();
         visible.value = false;
         return;
       }
-      rect.value = {
+      nextRect = {
         left: eRect.left - cRect.left - container.clientLeft + container.scrollLeft,
         top: eRect.top - cRect.top - container.clientTop + container.scrollTop,
         width: eRect.width,
@@ -120,14 +169,55 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
       };
     }
 
+    const wasVisible = visible.value;
+    if (wasVisible && sameRect(rect.value, nextRect)) {
+      ready.value = true;
+      scheduleEnableAnimation();
+      return;
+    }
+
+    const indicator = container.querySelector('.tab-pill-indicator, .sliding-nav-indicator');
+    const shouldAnimate = animate && animated.value && wasVisible && indicator
+      && typeof indicator.animate === 'function' && !prefersReducedMotion();
+    const fromRect = shouldAnimate ? readCurrentVisualRect(container, indicator) : null;
+
+    ++animSeq;
+    cancelRunningAnimation();
+    rect.value = nextRect;
     ready.value = true;
     visible.value = true;
     scheduleEnableAnimation();
+
+    if (shouldAnimate && fromRect && !sameRect(fromRect, nextRect) && nextRect.width > 0 && nextRect.height > 0) {
+      const seq = animSeq;
+      const sx = fromRect.width / nextRect.width;
+      const sy = fromRect.height / nextRect.height;
+      nextTick(() => {
+        if (seq !== animSeq || !visible.value) return;
+        const anim = indicator.animate(
+          [
+            { transform: `translate3d(${fromRect.left}px, ${fromRect.top}px, 0) scale(${sx}, ${sy})` },
+            { transform: `translate3d(${nextRect.left}px, ${nextRect.top}px, 0) scale(1, 1)` },
+          ],
+          {
+            duration: 220,
+            easing: 'cubic-bezier(0.2, 0, 0, 1)',
+          },
+        );
+        currentAnim = anim;
+        anim.onfinish = () => {
+          if (currentAnim === anim) currentAnim = null;
+        };
+        anim.oncancel = () => {
+          if (currentAnim === anim) currentAnim = null;
+        };
+      });
+    }
   }
 
-  async function sync() {
+  async function sync(options) {
     await nextTick();
-    measure();
+    measure(options);
   }
 
   watch(
@@ -138,6 +228,8 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
         visible.value = false;
         animated.value = false;
         cancelAnimFrame();
+        ++animSeq;
+        cancelRunningAnimation();
       }
       sync();
     },
@@ -145,7 +237,7 @@ export function useSlidingIndicator(containerRef, activeSelector, watchSource) {
   );
 
   if (watchSource) {
-    watch(watchSource, () => { sync(); }, { flush: 'post' });
+    watch(watchSource, () => { sync({ animate: true }); }, { flush: 'post' });
   }
 
   onMounted(() => {
