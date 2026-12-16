@@ -141,7 +141,7 @@ async function onRemove(id) {
             <IconAction variant="outline" icon="refresh" label="刷新" @click="reload" />
           </template>
         </UiToolbar>
-        <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-[var(--panel-padding)]" tabindex="0" role="region" aria-label="房间列表">
+        <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="房间列表">
           <RoomGrid
             :rooms="rooms.list"
             :current-id="rooms.currentId"

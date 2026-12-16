@@ -90,38 +90,38 @@ async function test() {
     </form>
     <FieldGroup v-else-if="!error" role="status" aria-label="正在读取通知设置">
       <Field orientation="horizontal">
-        <div class="flex h-5 flex-auto items-center"><Skeleton class="h-3.5 w-16 rounded" /></div>
+        <div class="flex h-5 flex-auto items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
         <Skeleton class="h-5 w-9 shrink-0 rounded-full" />
       </Field>
       <Field v-for="(w, idx) in ['w-24', 'w-16']" :key="idx">
-        <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded', w]" /></div>
+        <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded-sm', w]" /></div>
         <Skeleton class="h-8 w-full rounded-lg" />
       </Field>
       <div class="grid gap-3">
-        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded" /></div>
+        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
         <div
           v-for="(w, idx) in ['w-36', 'w-24', 'w-16', 'w-24', 'w-24', 'w-24', 'w-16']"
           :key="idx"
           class="flex h-5 items-center gap-2"
         >
-          <Skeleton class="size-4 shrink-0 rounded-[4px]" />
-          <Skeleton :class="['h-3.5 rounded', w]" />
+          <Skeleton class="size-4 shrink-0 rounded-sm" />
+          <Skeleton :class="['h-3.5 rounded-sm', w]" />
         </div>
       </div>
       <div class="grid gap-3">
-        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded" /></div>
-        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-80 max-w-full rounded" /></div>
+        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
+        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-80 max-w-full rounded-sm" /></div>
         <div
           v-for="i in Math.max(rooms.list.length, 1)"
           :key="i"
           class="flex h-5 items-center gap-2"
         >
-          <Skeleton class="size-4 shrink-0 rounded-[4px]" />
-          <Skeleton class="h-3.5 w-32 rounded" />
+          <Skeleton class="size-4 shrink-0 rounded-sm" />
+          <Skeleton class="h-3.5 w-32 rounded-sm" />
         </div>
       </div>
       <div class="flex h-5 items-center">
-        <Skeleton class="h-3.5 w-72 max-w-full rounded" />
+        <Skeleton class="h-3.5 w-72 max-w-full rounded-sm" />
       </div>
     </FieldGroup>
     <section v-if="snapshot?.results.length" class="mt-4 border-t pt-4" aria-label="最近通知结果">

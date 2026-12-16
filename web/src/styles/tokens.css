@@ -12,24 +12,33 @@
 @theme inline {
     --font-sans: 'Instrument Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     --font-heading: var(--font-sans);
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --spacing-tight: var(--space-tight);
+    --spacing-related: var(--space-related);
+    --spacing-group: var(--space-group);
+    --spacing-panel: var(--space-panel);
+    --spacing-section: var(--space-section);
+    --spacing-page: var(--space-page);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -48,10 +57,26 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
+    --shadow-2xs: var(--elevation-xs);
+    --shadow-xs: var(--elevation-xs);
+    --shadow-sm: var(--elevation-xs);
+    --shadow-md: var(--elevation-md);
+    --shadow-lg: var(--elevation-lg);
 }
 
 :root {
-    --panel-padding: 16px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-tight: var(--space-1);
+    --space-related: var(--space-2);
+    --space-group: var(--space-3);
+    --space-panel: var(--space-4);
+    --space-section: var(--space-6);
+    --space-page: var(--space-8);
     --background: oklch(1 0 0);
     --foreground: oklch(0.141 0.005 285.823);
     --card: oklch(1 0 0);
@@ -70,23 +95,27 @@
     /* 红底按钮上的文字必须显式给定：缺这个变量时 text-destructive-foreground
        不会产生任何颜色，文字会沿用默认前景色（深色），在红底上看不清。 */
     --destructive-foreground: oklch(1 0 0);
+    --destructive-soft: color-mix(in srgb, var(--destructive) 12%, transparent);
+    --success: oklch(0.508 0.118 165.612);
+    --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+    --warning: oklch(0.555 0.163 48.998);
+    --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+    --info: oklch(0.50 0.134 242.749);
+    --info-soft: color-mix(in srgb, var(--info) 12%, transparent);
     --border: oklch(0.92 0.004 286.32);
     --input: oklch(0.92 0.004 286.32);
     --ring: oklch(0.705 0.015 286.067);
-    --chart-1: oklch(0.845 0.143 164.978);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.596 0.145 163.225);
-    --chart-4: oklch(0.508 0.118 165.612);
-    --chart-5: oklch(0.432 0.095 166.913);
     --radius: 0.625rem;
-    --sidebar: oklch(0.962 0.002 286.32);
+    --sidebar: oklch(0.967 0.001 286.375);
     --sidebar-foreground: oklch(0.205 0.006 285.885);
-    --sidebar-primary: oklch(0.596 0.145 163.225);
-    --sidebar-primary-foreground: oklch(0.979 0.021 166.113);
-    --sidebar-accent: oklch(0.918 0.004 286.32);
+    --sidebar-accent: oklch(0.92 0.004 286.32);
     --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-    --sidebar-border: oklch(0.90 0.004 286.32);
+    --sidebar-border: oklch(0.92 0.004 286.32);
     --sidebar-ring: oklch(0.705 0.015 286.067);
+    --elevation-xs: 0 1px 2px oklch(0.141 0.005 285.823 / 6%);
+    --elevation-md: 0 4px 12px oklch(0.141 0.005 285.823 / 10%), 0 1px 3px oklch(0.141 0.005 285.823 / 5%);
+    --elevation-lg: 0 16px 40px oklch(0.141 0.005 285.823 / 16%);
+    color-scheme: light;
 }
 
 [data-theme="dark"] {
@@ -94,7 +123,7 @@
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0.006 285.885);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.21 0.006 285.885);
+    --popover: oklch(0.205 0.006 285.885);
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.432 0.095 166.913);
     --primary-foreground: oklch(0.979 0.021 166.113);
@@ -106,49 +135,26 @@
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --destructive-foreground: oklch(1 0 0);
+    --destructive-soft: color-mix(in srgb, var(--destructive) 16%, transparent);
+    --success: oklch(0.78 0.15 165);
+    --success-soft: color-mix(in srgb, var(--success) 16%, transparent);
+    --warning: oklch(0.828 0.189 84.429);
+    --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+    --info: oklch(0.746 0.16 232.661);
+    --info-soft: color-mix(in srgb, var(--info) 16%, transparent);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.552 0.016 285.938);
-    --chart-1: oklch(0.845 0.143 164.978);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.596 0.145 163.225);
-    --chart-4: oklch(0.508 0.118 165.612);
-    --chart-5: oklch(0.432 0.095 166.913);
     --sidebar: oklch(0.112 0.004 285.823);
     --sidebar-foreground: oklch(0.95 0.003 285.823);
-    --sidebar-primary: oklch(0.696 0.17 162.48);
-    --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
-    --sidebar-accent: oklch(0.195 0.006 285.885);
+    --sidebar-accent: oklch(0.205 0.006 285.885);
     --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 9%);
+    --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.552 0.016 285.938);
-}
-
-/* 迁移期间让旧页面继续消费其原有变量，值来自同一套预设。 */
-@layer components {
-  :root {
-    --bg: var(--background);
-    --bg-grad: none;
-    --surface: var(--card);
-    --surface-2: var(--muted);
-    --surface-3: var(--accent);
-    --sidebar-bg: var(--sidebar);
-    --border-strong: var(--input);
-    --text: var(--foreground);
-    --text-2: var(--muted-foreground);
-    --text-muted: var(--muted-foreground);
-    --legacy-primary: var(--primary);
-    --legacy-primary-hover: color-mix(in srgb, var(--primary) 90%, var(--foreground));
-    --legacy-primary-soft: var(--accent);
-    --legacy-primary-text: var(--primary-foreground);
-    --legacy-primary-glow: color-mix(in srgb, var(--primary) 20%, transparent);
-    --legacy-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
-    --ok: var(--primary);
-    --ok-soft: color-mix(in srgb, var(--primary) 14%, transparent);
-    --danger: var(--destructive);
-    --danger-hover: color-mix(in srgb, var(--destructive) 85%, var(--foreground));
-    --danger-soft: color-mix(in srgb, var(--destructive) 14%, transparent);
-  }
+    --elevation-xs: 0 1px 2px oklch(0 0 0 / 45%);
+    --elevation-md: 0 4px 14px oklch(0 0 0 / 50%);
+    --elevation-lg: 0 18px 44px oklch(0 0 0 / 60%);
+    color-scheme: dark;
 }
 
 @layer base {

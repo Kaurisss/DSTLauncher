@@ -257,7 +257,7 @@ async function save() {
 
 <template>
   <UiCard flush fill class="room-editor min-w-0">
-    <UiToolbar aria-label="房间编辑工具栏" class="border-b border-border/75">
+    <UiToolbar aria-label="房间编辑工具栏" class="border-b border-border">
       <Tooltip>
         <TooltipTrigger as-child>
           <Button variant="ghost" size="icon-sm" aria-label="返回房间列表" :disabled="saving" @click="emit('close')">
@@ -268,13 +268,13 @@ async function save() {
       </Tooltip>
       <Separator orientation="vertical" class="h-4 self-center" />
       <h2 class="truncate text-sm font-semibold">{{ isNew ? '新建房间' : '编辑房间：' + form.name }}</h2>
-      <Badge v-if="!isNew" variant="secondary" class="hidden shrink-0 font-mono text-[10px] lg:inline-flex">
+      <Badge v-if="!isNew" variant="secondary" class="hidden shrink-0 font-mono text-2xs lg:inline-flex">
         {{ room.key || 'Cluster_' + form.id }}
       </Badge>
       <Badge
         v-if="isDirty"
         variant="outline"
-        class="hidden shrink-0 border-amber-500/40 bg-amber-500/10 text-[11px] font-normal text-amber-700 dark:text-amber-400 sm:inline-flex"
+        class="hidden shrink-0 border-warning/30 bg-warning-soft text-2xs font-normal text-warning sm:inline-flex"
       >
         未保存更改
       </Badge>
@@ -290,16 +290,16 @@ async function save() {
       <nav
         ref="sectionNavRef"
         aria-label="房间配置分组"
-        class="relative flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/75 bg-muted/25 px-3 py-2 md:flex-col md:items-stretch md:overflow-x-visible md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-3"
+        class="relative flex shrink-0 items-center gap-tight overflow-x-auto border-b border-border bg-muted/30 px-group py-related md:flex-col md:items-stretch md:overflow-x-visible md:overflow-y-auto md:border-r md:border-b-0 md:p-group"
       >
         <span
           aria-hidden="true"
-          class="sliding-nav-indicator pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-card shadow-2xs ring-1 ring-border/75 dark:bg-accent dark:ring-transparent"
+          class="sliding-nav-indicator pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-card shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent"
           :class="{ 'is-animated': sectionIndicator.animated.value }"
           :style="sectionIndicator.style.value"
         />
 
-        <span class="relative z-10 hidden px-2.5 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground md:block">
+        <span class="relative z-10 hidden px-related pb-tight text-2xs font-medium tracking-wider text-muted-foreground md:block">
           房间配置
         </span>
 
@@ -309,12 +309,12 @@ async function save() {
           type="button"
           :aria-current="currentSection === item.key ? 'page' : undefined"
           :class="[
-            'relative z-10 flex h-[32px] shrink-0 items-center gap-2 rounded-lg ps-2.5 pe-2.5 text-left text-[13px] transition-colors md:h-[34px] md:w-full',
+            'relative z-10 flex h-[32px] shrink-0 items-center gap-related rounded-lg px-related text-left text-sm transition-colors md:h-[34px] md:w-full',
             currentSection === item.key
               ? (sectionIndicator.ready.value
                 ? 'font-medium text-foreground'
-                : 'bg-card font-medium text-foreground shadow-2xs ring-1 ring-border/75 dark:bg-accent dark:ring-transparent')
-              : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                : 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent')
+              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
           ]"
           @click="selectSection(item.key)"
         >
@@ -322,33 +322,33 @@ async function save() {
           <span class="truncate">{{ item.label }}</span>
           <span
             v-if="item.key === 'network' && tokenMissing"
-            class="ml-auto shrink-0 rounded bg-amber-500/12 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-amber-700 dark:text-amber-400"
+            class="ml-auto inline-flex h-5 shrink-0 items-center rounded-sm bg-warning-soft px-related text-2xs font-medium leading-none text-warning"
           >
             缺令牌
           </span>
           <span
             v-else-if="item.key === 'shards'"
-            class="ml-auto shrink-0 text-[11px] text-muted-foreground tabular-nums"
+            class="ml-auto shrink-0 text-2xs text-muted-foreground tabular-nums"
           >
             {{ enabledShardCount }}/{{ form.shards.length }}
           </span>
         </button>
 
         <template v-if="hasAccessSlot">
-          <div aria-hidden="true" class="relative z-10 mx-1 h-4 w-px shrink-0 bg-border/80 md:mx-0 md:my-2 md:h-px md:w-full" />
-          <span class="relative z-10 hidden px-2.5 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground md:block">
+          <div aria-hidden="true" class="relative z-10 mx-tight h-4 w-px shrink-0 bg-border md:mx-0 md:my-related md:h-px md:w-full" />
+          <span class="relative z-10 hidden px-related pb-tight text-2xs font-medium tracking-wider text-muted-foreground md:block">
             即时写入
           </span>
           <button
             type="button"
             :aria-current="currentSection === accessSection.key ? 'page' : undefined"
             :class="[
-              'relative z-10 flex h-[32px] shrink-0 items-center gap-2 rounded-lg ps-2.5 pe-2.5 text-left text-[13px] transition-colors md:h-[34px] md:w-full',
+              'relative z-10 flex h-[32px] shrink-0 items-center gap-related rounded-lg px-related text-left text-sm transition-colors md:h-[34px] md:w-full',
               currentSection === accessSection.key
                 ? (sectionIndicator.ready.value
                   ? 'font-medium text-foreground'
-                  : 'bg-card font-medium text-foreground shadow-2xs ring-1 ring-border/75 dark:bg-accent dark:ring-transparent')
-                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                  : 'bg-card font-medium text-foreground shadow-xs ring-1 ring-border dark:bg-accent dark:ring-transparent')
+                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
             ]"
             @click="selectSection(accessSection.key)"
           >
@@ -362,22 +362,22 @@ async function save() {
       <div
         ref="scrollPane"
         data-slot="page-scroll"
-        class="room-form min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:px-6 md:py-5"
+        class="room-form min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel md:p-section"
         tabindex="0"
         role="region"
         aria-label="房间编辑内容"
       >
-        <Alert v-if="saveError" variant="destructive" class="mb-5 w-full max-w-4xl">
+        <Alert v-if="saveError" variant="destructive" class="mb-panel w-full max-w-4xl">
           <AlertTitle>保存失败</AlertTitle>
           <AlertDescription>{{ saveError }}</AlertDescription>
         </Alert>
 
         <Transition name="panel-switch" mode="out-in" @before-enter="onSectionBeforeEnter">
-          <div :key="currentSection" :class="['w-full space-y-5', currentSection === 'access' ? 'max-w-5xl' : 'max-w-4xl']">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/75 pb-3">
+          <div :key="currentSection" :class="['w-full space-y-panel', currentSection === 'access' ? 'max-w-5xl' : 'max-w-4xl']">
+            <div class="flex flex-wrap items-center justify-between gap-group border-b border-border pb-group">
               <div class="min-w-0">
-                <h3 class="text-[15px] font-semibold text-foreground">{{ activeSectionMeta.label }}</h3>
-                <p class="mt-0.5 text-xs text-muted-foreground">{{ activeSectionMeta.desc }}</p>
+                <h3 class="text-base font-semibold text-foreground">{{ activeSectionMeta.label }}</h3>
+                <p class="mt-tight text-xs text-muted-foreground">{{ activeSectionMeta.desc }}</p>
               </div>
               <IconAction
                 v-if="currentSection === 'shards'"
@@ -391,8 +391,8 @@ async function save() {
 
             <!-- 分区 1：基础与规则 -->
             <template v-if="currentSection === 'general'">
-              <section class="rounded-xl border border-border/80 bg-card p-4" aria-label="基本信息">
-                <h4 class="mb-3.5 text-xs font-semibold text-muted-foreground">基本信息</h4>
+              <section class="rounded-xl border border-border bg-card p-panel" aria-label="基本信息">
+                <h4 class="mb-group text-xs font-semibold text-muted-foreground">基本信息</h4>
                 <div class="grid gap-4">
                   <div class="grid gap-4 md:grid-cols-12">
                     <Field class="min-w-0 md:col-span-5">
@@ -449,21 +449,21 @@ async function save() {
                 </div>
               </section>
 
-              <section class="rounded-xl border border-border/80 bg-card p-4" aria-label="行为开关">
-                <h4 class="mb-3.5 text-xs font-semibold text-muted-foreground">游戏规则开关</h4>
+              <section class="rounded-xl border border-border bg-card p-4" aria-label="行为开关">
+                <h4 class="mb-group text-xs font-semibold text-muted-foreground">游戏规则开关</h4>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <label
                     v-for="flag in gameplayFlags"
                     :key="flag.key"
                     :for="'f_' + flag.key"
                     :class="[
-                      'flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 p-3 transition-colors has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/5',
+                      'flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3 transition-colors has-data-[state=checked]:border-primary/30 has-data-[state=checked]:bg-primary/10',
                       flag.key === 'voteKick' && !form.voteEnabled ? 'opacity-60' : '',
                     ]"
                   >
                     <span class="min-w-0">
                       <span class="block text-sm font-medium text-foreground">{{ flag.label }}</span>
-                      <span class="mt-0.5 block text-xs text-muted-foreground">{{ flag.desc }}</span>
+                      <span class="mt-tight block text-xs text-muted-foreground">{{ flag.desc }}</span>
                     </span>
                     <Switch :id="'f_' + flag.key" v-model="form[flag.key]" :aria-label="flag.label" class="shrink-0" />
                   </label>
@@ -473,45 +473,45 @@ async function save() {
 
             <!-- 分区 2：联机与令牌 -->
             <template v-else-if="currentSection === 'network'">
-              <section class="rounded-xl border border-border/80 bg-card p-4" aria-label="联机模式">
-                <h4 class="mb-3.5 text-xs font-semibold text-muted-foreground">联机模式</h4>
+              <section class="rounded-xl border border-border bg-card p-4" aria-label="联机模式">
+                <h4 class="mb-group text-xs font-semibold text-muted-foreground">联机模式</h4>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <label
                     v-for="flag in networkFlags"
                     :key="flag.key"
                     :for="'f_' + flag.key"
-                    class="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 p-3 transition-colors has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/5"
+                    class="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3 transition-colors has-data-[state=checked]:border-primary/30 has-data-[state=checked]:bg-primary/10"
                   >
                     <span class="min-w-0">
                       <span class="block text-sm font-medium text-foreground">{{ flag.label }}</span>
-                      <span class="mt-0.5 block text-xs text-muted-foreground">{{ flag.desc }}</span>
+                      <span class="mt-tight block text-xs text-muted-foreground">{{ flag.desc }}</span>
                     </span>
                     <Switch :id="'f_' + flag.key" v-model="form[flag.key]" :aria-label="flag.label" class="shrink-0" />
                   </label>
                 </div>
               </section>
 
-              <section class="rounded-xl border border-border/80 bg-card p-4" aria-label="Klei 服务器令牌">
-                <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <section class="rounded-xl border border-border bg-card p-4" aria-label="Klei 服务器令牌">
+                <div class="mb-group flex flex-wrap items-center justify-between gap-2">
                   <h4 class="text-xs font-semibold text-muted-foreground">Klei 服务器令牌</h4>
                   <Badge
                     v-if="tokenOptional"
                     variant="secondary"
-                    class="text-[11px] font-normal"
+                    class="text-2xs font-normal"
                   >
                     当前模式可留空
                   </Badge>
                   <Badge
                     v-else-if="form.token.trim()"
                     variant="outline"
-                    class="border-emerald-500/35 bg-emerald-500/10 text-[11px] font-normal text-emerald-700 dark:text-emerald-400"
+                    class="border-success/30 bg-success-soft text-2xs font-normal text-success"
                   >
                     已配置
                   </Badge>
                   <Badge
                     v-else
                     variant="outline"
-                    class="border-amber-500/40 bg-amber-500/10 text-[11px] font-normal text-amber-700 dark:text-amber-400"
+                    class="border-warning/30 bg-warning-soft text-2xs font-normal text-warning"
                   >
                     在线开服必需
                   </Badge>
@@ -520,7 +520,7 @@ async function save() {
                 <Field>
                   <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <FieldLabel for="f_token">cluster_token.txt</FieldLabel>
-                    <span class="text-[11px] text-muted-foreground">
+                    <span class="text-2xs text-muted-foreground">
                       {{ tokenOptional ? '已开启局域网或离线模式，不填令牌也能开服' : '在线开服必需，保存后自动写入房间目录的 cluster_token.txt' }}
                     </span>
                   </div>
@@ -576,8 +576,8 @@ async function save() {
             />
 
             <!-- 分区 4：高级网络 -->
-            <section v-else-if="currentSection === 'advanced'" class="rounded-xl border border-border/80 bg-card p-4" aria-label="高级设置">
-              <h4 class="mb-3.5 text-xs font-semibold text-muted-foreground">分片通信与性能</h4>
+            <section v-else-if="currentSection === 'advanced'" class="rounded-xl border border-border bg-card p-4" aria-label="高级设置">
+              <h4 class="mb-group text-xs font-semibold text-muted-foreground">分片通信与性能</h4>
               <div class="grid gap-4 sm:grid-cols-3">
                 <Field class="min-w-0">
                   <FieldLabel for="f_tickRate">tick 频率</FieldLabel>
@@ -611,7 +611,7 @@ async function save() {
                 <Field class="min-w-0 sm:col-span-3">
                   <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <FieldLabel for="f_clusterKey">通信密钥</FieldLabel>
-                    <span class="text-[11px] text-muted-foreground">所有启用分片必须一致，留空由系统自动生成；改动后需重启全部分片</span>
+                    <span class="text-2xs text-muted-foreground">所有启用分片必须一致，留空由系统自动生成；改动后需重启全部分片</span>
                   </div>
                   <Input id="f_clusterKey" v-model="form.clusterKey" type="text" class="font-mono" placeholder="留空自动生成" />
                 </Field>
@@ -620,8 +620,8 @@ async function save() {
 
             <!-- 分区 5：管理员与准入名单（独立于表单保存，即时写入磁盘） -->
             <template v-else-if="currentSection === 'access' && hasAccessSlot">
-              <div class="flex items-start gap-2.5 rounded-lg border border-border/80 bg-muted/35 px-3.5 py-2.5 text-xs text-muted-foreground">
-                <PhInfo class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div class="flex items-start gap-group rounded-lg border border-border bg-muted/30 px-group py-related text-xs text-muted-foreground">
+                <PhInfo class="mt-tight size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>以下增删操作会立即写入房间文件，与右上角表单「保存」按钮相互独立；运行中的房间需重启后生效。也可以直接在「玩家管理」中维护当前房间的名单。</span>
               </div>
               <div class="grid items-start gap-4 xl:grid-cols-2">

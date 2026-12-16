@@ -28,7 +28,7 @@ const columns = [
   {
     id: 'createdAt', header: '时间',
     accessorFn: item => new Date(item.createdAt).getTime(),
-    cell: ({ row }) => h('div', { class: 'grid gap-1.5 justify-items-start' }, [
+    cell: ({ row }) => h('div', { class: 'grid gap-tight justify-items-start' }, [
       h('span', {}, fmtTime(row.original.createdAt)),
       props.syncEnabled ? h(Badge, { variant: syncResult(row.original.name)?.state === 'failed' ? 'destructive' : 'secondary', title: syncResult(row.original.name)?.error }, () => syncLabels[syncResult(row.original.name)?.state] || '无同步记录') : null,
     ]),

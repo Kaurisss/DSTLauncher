@@ -108,7 +108,7 @@ async function removeShard(index) {
       <div
         v-for="(s, i) in shards"
         :key="i"
-        class="rounded-xl border border-border/80 bg-card p-4 transition-opacity"
+        class="rounded-xl border border-border bg-card p-4 transition-opacity"
         :class="{ 'opacity-60': s.disabled }"
       >
         <div class="flex min-h-7 flex-wrap items-center gap-2">
@@ -139,18 +139,18 @@ async function removeShard(index) {
           </template>
           <template v-else>
             <span class="truncate font-mono text-sm font-semibold text-foreground">{{ s.name }}</span>
-            <Badge variant="secondary" class="text-[11px] font-normal">{{ typeLabel(displayedWorldType(s)) }}</Badge>
+            <Badge variant="secondary" class="text-2xs font-normal">{{ typeLabel(displayedWorldType(s)) }}</Badge>
           </template>
 
           <Badge
             v-if="s.isMaster"
             variant="outline"
-            class="border-primary/35 bg-primary/8 text-[11px] font-medium text-primary dark:text-emerald-400"
+            class="border-primary/30 bg-primary/10 text-2xs font-medium text-success"
           >
             主世界
           </Badge>
 
-          <div class="ml-auto flex items-center gap-1.5">
+          <div class="ml-auto flex items-center gap-tight">
             <Label class="cursor-pointer select-none font-normal">
               <Switch
                 :model-value="!s.disabled"
@@ -178,9 +178,9 @@ async function removeShard(index) {
           </div>
         </div>
 
-        <div class="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div class="mt-group grid grid-cols-1 gap-group sm:grid-cols-3">
           <label v-for="p in PORTS" :key="p.key" class="flex min-w-0 flex-col gap-1">
-            <span class="text-[11px] text-muted-foreground">{{ p.label }}</span>
+            <span class="text-2xs text-muted-foreground">{{ p.label }}</span>
             <Input
               v-model.number="s[p.key]"
               class="h-8 font-mono text-xs tabular-nums"
@@ -192,13 +192,13 @@ async function removeShard(index) {
           </label>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-related text-xs text-muted-foreground">
           <span>
             世界 ID <code>{{ s.gameId || '自动' }}</code>
             <template v-if="s.isMaster">（进服落点，不可停用）</template>
             <template v-else-if="s.disabled">（已停用，不会启动）</template>
           </span>
-          <span v-if="!canRename(s)" class="text-[11px] text-muted-foreground/75">目录名与类型不可修改</span>
+          <span v-if="!canRename(s)" class="text-2xs text-muted-foreground">目录名与类型不可修改</span>
         </div>
       </div>
     </div>

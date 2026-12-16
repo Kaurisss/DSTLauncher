@@ -11,7 +11,7 @@ const state = computed(() => !rooms.statusLoaded ? '等待状态' : (rooms.runni
 </script>
 
 <template>
-  <section v-if="room" aria-label="当前房间" aria-live="polite" class="flex min-w-0 flex-wrap items-center gap-3 border-b bg-muted/50 px-4 py-3 text-sm md:px-6">
+  <section v-if="room" aria-label="当前房间" aria-live="polite" class="flex min-w-0 flex-wrap items-center gap-3 border-b bg-muted/60 px-4 py-3 text-sm md:px-6">
     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
       <span class="text-xs text-muted-foreground">当前房间</span>
       <strong class="min-w-0 break-all font-semibold">{{ room.name }}</strong>

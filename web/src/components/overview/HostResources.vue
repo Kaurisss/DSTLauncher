@@ -76,70 +76,70 @@ onUnmounted(() => {
           <Badge
             v-if="memoryLow || diskLow || containerLow"
             variant="secondary"
-            class="h-5 border-amber-500/30 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+            class="h-5 border-warning/30 bg-warning-soft px-2 text-2xs font-medium text-warning"
           >
             资源偏高
           </Badge>
         </span>
       </template>
 
-      <div class="flex min-h-0 flex-1 flex-col gap-2.5">
+      <div class="flex min-h-0 flex-1 flex-col gap-group">
         <!-- 宿主机内存 + 存档盘两列监控 -->
-        <div class="grid flex-1 gap-2.5 sm:grid-cols-2">
-          <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11.5px] font-medium text-muted-foreground">宿主机内存</span>
-              <Skeleton v-if="loading" class="h-3 w-24 rounded" />
-              <span v-else-if="memory" class="truncate text-[11px] text-muted-foreground tabular-nums">
+        <div class="grid flex-1 gap-group sm:grid-cols-2">
+          <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
+            <div class="flex items-center justify-between gap-related">
+              <span class="text-2xs font-medium text-muted-foreground">宿主机内存</span>
+              <Skeleton v-if="loading" class="h-3 w-24 rounded-sm" />
+              <span v-else-if="memory" class="truncate text-2xs text-muted-foreground tabular-nums">
                 {{ fmtSize(memoryUsed) }} / {{ fmtSize(memory.totalBytes) }}
               </span>
             </div>
-            <div v-if="loading" role="status" aria-label="读取宿主机内存" class="mt-1 grid gap-2">
-              <div class="flex h-[22.5px] items-center"><Skeleton class="h-4.5 w-14 rounded" /></div>
+            <div v-if="loading" role="status" aria-label="读取宿主机内存" class="mt-tight grid gap-related">
+              <div class="flex h-[22.5px] items-center"><Skeleton class="h-4.5 w-14 rounded-sm" /></div>
               <Skeleton class="h-1 w-full rounded-full" />
             </div>
             <template v-else>
-              <div class="mt-1 text-lg font-semibold leading-tight tracking-tight tabular-nums">
+              <div class="mt-tight text-lg font-semibold leading-tight tracking-tight tabular-nums">
                 {{ memory ? memoryPct.toFixed(1) + '%' : '—' }}
               </div>
               <Progress
                 v-if="memory"
-                :class="['mt-2 h-1', memoryLow && '[&>[data-slot=progress-indicator]]:bg-amber-500']"
+                :class="['mt-related h-1', memoryLow && '[&>[data-slot=progress-indicator]]:bg-warning']"
                 :model-value="memoryPct"
                 aria-label="宿主机内存使用率"
               />
-              <span v-else class="mt-1 text-[11px] text-muted-foreground">读取失败</span>
+              <span v-else class="mt-tight text-2xs text-muted-foreground">读取失败</span>
             </template>
           </div>
 
           <Tooltip :disabled="!snapshot?.diskPath">
             <TooltipTrigger as-child>
               <div
-                class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5"
+                class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group"
                 :tabindex="snapshot?.diskPath ? 0 : undefined"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11.5px] font-medium text-muted-foreground">存档盘</span>
-                  <Skeleton v-if="loading" class="h-3 w-28 rounded" />
-                  <span v-else-if="disk" class="truncate text-[11px] text-muted-foreground tabular-nums">
+                <div class="flex items-center justify-between gap-related">
+                  <span class="text-2xs font-medium text-muted-foreground">存档盘</span>
+                  <Skeleton v-if="loading" class="h-3 w-28 rounded-sm" />
+                  <span v-else-if="disk" class="truncate text-2xs text-muted-foreground tabular-nums">
                     余 {{ fmtSize(disk.availableBytes) }} / {{ fmtSize(disk.totalBytes) }}
                   </span>
                 </div>
-                <div v-if="loading" role="status" aria-label="读取存档盘空间" class="mt-1 grid gap-2">
-                  <div class="flex h-[22.5px] items-center"><Skeleton class="h-4.5 w-14 rounded" /></div>
+                <div v-if="loading" role="status" aria-label="读取存档盘空间" class="mt-tight grid gap-related">
+                  <div class="flex h-[22.5px] items-center"><Skeleton class="h-4.5 w-14 rounded-sm" /></div>
                   <Skeleton class="h-1 w-full rounded-full" />
                 </div>
                 <template v-else>
-                  <div class="mt-1 text-lg font-semibold leading-tight tracking-tight tabular-nums">
+                  <div class="mt-tight text-lg font-semibold leading-tight tracking-tight tabular-nums">
                     {{ disk ? diskUsedPct.toFixed(1) + '%' : '—' }}
                   </div>
                   <Progress
                     v-if="disk"
-                    :class="['mt-2 h-1', diskLow && '[&>[data-slot=progress-indicator]]:bg-amber-500']"
+                    :class="['mt-related h-1', diskLow && '[&>[data-slot=progress-indicator]]:bg-warning']"
                     :model-value="diskUsedPct"
                     aria-label="存档盘已用空间"
                   />
-                  <span v-else class="mt-1 text-[11px] text-muted-foreground">读取失败</span>
+                  <span v-else class="mt-tight text-2xs text-muted-foreground">读取失败</span>
                 </template>
               </div>
             </TooltipTrigger>
@@ -148,19 +148,19 @@ onUnmounted(() => {
         </div>
 
         <!-- 当前房间进程资源占用 -->
-        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span class="text-[11.5px] font-medium text-muted-foreground">当前房间进程占用</span>
-            <Skeleton v-if="processLoading" class="h-4 w-20 rounded" />
-            <div v-else class="flex items-baseline gap-2.5 tabular-nums">
+        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
+          <div class="flex flex-wrap items-center justify-between gap-x-group gap-y-tight">
+            <span class="text-2xs font-medium text-muted-foreground">当前房间进程占用</span>
+            <Skeleton v-if="processLoading" class="h-4 w-20 rounded-sm" />
+            <div v-else class="flex items-baseline gap-related tabular-nums">
               <span class="text-sm font-semibold text-foreground">{{ processValue }}</span>
               <span class="text-xs text-muted-foreground">{{ processSub }}</span>
             </div>
           </div>
-          <Skeleton v-if="processLoading" class="mt-2 h-1 w-full rounded-full" />
+          <Skeleton v-if="processLoading" class="mt-related h-1 w-full rounded-full" />
           <Progress
             v-else
-            :class="['mt-2 h-1', processCpu > 50 && '[&>[data-slot=progress-indicator]]:bg-amber-500']"
+            :class="['mt-related h-1', processCpu > 50 && '[&>[data-slot=progress-indicator]]:bg-warning']"
             :model-value="processRunning ? Math.min(100, processCpu) : 0"
             aria-label="进程 CPU 占比"
           />
@@ -169,14 +169,14 @@ onUnmounted(() => {
         <!-- 可选：容器内存配额 -->
         <div
           v-if="container"
-          class="host-container flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border/60 bg-muted/15 px-3 py-2 text-xs text-muted-foreground"
+          class="host-container flex min-w-0 flex-wrap items-center gap-x-group gap-y-tight rounded-lg border border-border/60 bg-muted/30 px-group py-related text-xs text-muted-foreground"
           :class="{ 'is-warn': containerLow }"
         >
           <span>容器内存配额</span>
           <strong class="font-medium text-foreground tabular-nums">{{ fmtSize(container.availableBytes) }}</strong>
           <span class="tabular-nums">剩余可用 / 限额 {{ fmtSize(container.totalBytes) }}</span>
           <Progress
-            :class="['ml-auto h-1 w-24', containerLow && '[&>[data-slot=progress-indicator]]:bg-amber-500']"
+            :class="['ml-auto h-1 w-24', containerLow && '[&>[data-slot=progress-indicator]]:bg-warning']"
             :model-value="(container.totalBytes - container.availableBytes) / container.totalBytes * 100"
             aria-label="容器内存使用率"
           />
@@ -185,7 +185,7 @@ onUnmounted(() => {
         <div
           v-if="errors.length"
           role="status"
-          class="grid gap-1 break-words rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+          class="grid gap-tight break-words rounded-lg border border-warning/30 bg-warning-soft px-group py-related text-xs text-warning"
         >
           <p v-for="message in errors" :key="message">{{ message }}</p>
         </div>

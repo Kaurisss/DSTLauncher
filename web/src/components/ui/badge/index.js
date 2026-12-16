@@ -3,7 +3,7 @@ import { cva } from "class-variance-authority";
 export { default as Badge } from "./Badge.vue";
 
 export const badgeVariants = cva(
-  "h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium transition-colors duration-150 ease-out has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
+  "h-5 gap-1 rounded-full border border-transparent px-2 py-0.5 text-xs font-medium transition-colors duration-150 ease-out has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
   {
     variants: {
       variant: {
@@ -17,11 +17,11 @@ export const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        ok: "bg-[var(--ok-soft)] text-[var(--ok)]",
-        warn: "bg-[var(--warn-soft)] text-[var(--warn)]",
-        danger: "bg-[var(--danger-soft)] text-[var(--danger)]",
-        info: "bg-[var(--info-soft)] text-[var(--info)]",
-        muted: "bg-[var(--surface-3)] text-muted-foreground",
+        ok: "bg-success-soft text-success",
+        warn: "bg-warning-soft text-warning",
+        danger: "bg-destructive/10 text-destructive",
+        info: "bg-info-soft text-info",
+        muted: "bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {

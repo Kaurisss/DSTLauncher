@@ -692,7 +692,7 @@ onMounted(() => selectShard(rooms.shards[0]));
           </div>
           <div class="world-search-wrap">
             <PhMagnifyingGlass class="world-search-icon" aria-hidden="true" />
-            <Input v-model="keyword" aria-label="搜索世界配置" placeholder="搜索选项（中英文均可）" class="world-search rounded-md pl-[30px] pr-7" />
+            <Input v-model="keyword" aria-label="搜索世界配置" placeholder="搜索选项（中英文均可）" class="world-search rounded-md pl-8 pr-8" />
             <button
               v-if="keyword"
               type="button"
@@ -717,7 +717,7 @@ onMounted(() => selectShard(rooms.shards[0]));
           </div>
           <div class="world-only-changed">
             <Skeleton class="h-[18px] w-8 rounded-full" />
-            <Skeleton class="h-3.5 w-[60px] rounded" />
+            <Skeleton class="h-3.5 w-[60px] rounded-sm" />
           </div>
         </div>
       </div>
@@ -733,27 +733,27 @@ onMounted(() => selectShard(rooms.shards[0]));
                 class="world-skeleton-nav-item"
                 :class="{ 'is-active': idx === 0 }"
               >
-                <Skeleton class="h-3.5 rounded" :class="w" />
+                <Skeleton class="h-3.5 rounded-sm" :class="w" />
                 <Skeleton v-if="idx === 0" class="h-[18px] w-5 rounded-full" />
               </div>
             </div>
             <div class="world-group-content" aria-hidden="true">
               <div class="opt-group-head">
                 <div class="opt-group-meta">
-                  <Skeleton class="h-4 w-10 rounded" />
-                  <Skeleton class="h-3 w-12 rounded" />
+                  <Skeleton class="h-4 w-10 rounded-sm" />
+                  <Skeleton class="h-3 w-12 rounded-sm" />
                 </div>
-                <Skeleton class="h-4 w-[84px] rounded" />
+                <Skeleton class="h-4 w-[84px] rounded-sm" />
               </div>
               <div class="opt-group-body">
                 <div v-for="(w, idx) in SKELETON_OPT_WIDTHS" :key="idx" class="opt-row">
-                  <Skeleton class="size-14 shrink-0 rounded-[6px]" />
+                  <Skeleton class="size-14 shrink-0 rounded-sm" />
                   <div class="opt-row-main">
-                    <Skeleton class="h-3.5 rounded" :class="w" />
-                    <Skeleton class="h-4 w-12 rounded" />
-                    <Skeleton class="mt-0.5 h-[2.5px] w-[84px] max-w-full rounded-full" />
+                    <Skeleton class="h-3.5 rounded-sm" :class="w" />
+                    <Skeleton class="h-4 w-12 rounded-sm" />
+                    <Skeleton class="mt-tight h-[2.5px] w-[84px] max-w-full rounded-full" />
                   </div>
-                  <Skeleton class="h-[29px] w-[53px] shrink-0 rounded-[6px]" />
+                  <Skeleton class="h-[29px] w-[53px] shrink-0 rounded-sm" />
                 </div>
               </div>
             </div>
@@ -779,7 +779,7 @@ onMounted(() => selectShard(rooms.shards[0]));
         >
           <div v-if="!levelDataInUse" role="region" aria-label="预设与启用" class="world-presets-bar shrink-0">
             <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-              <Field class="min-w-[180px] flex-1 max-w-xs gap-1.5">
+              <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
                 <FieldLabel for="w-worldgen">世界生成预设</FieldLabel>
                 <Select v-model="worldgenPreset" :disabled="worldgenFrozen || loading || saving">
                   <SelectTrigger id="w-worldgen" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="worldgenPreset || '选择预设'" /></SelectTrigger>
@@ -790,7 +790,7 @@ onMounted(() => selectShard(rooms.shards[0]));
                   </SelectContent>
                 </Select>
               </Field>
-              <Field class="min-w-[180px] flex-1 max-w-xs gap-1.5">
+              <Field class="min-w-[180px] flex-1 max-w-xs gap-tight">
                 <FieldLabel for="w-settings">世界规则预设</FieldLabel>
                 <Select v-model="settingsPreset" :disabled="frozen || loading || saving">
                   <SelectTrigger id="w-settings" class="h-8 w-full bg-card text-xs"><SelectValue :placeholder="settingsPreset || '选择预设'" /></SelectTrigger>

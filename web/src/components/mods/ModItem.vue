@@ -186,7 +186,7 @@ async function setExpanded(open) {
         </div>
         <div class="mod-info">
           <div v-if="titlePending" class="flex h-[21px] items-center">
-            <Skeleton class="h-4 rounded" :class="skeletonNameWidth" />
+            <Skeleton class="h-4 rounded-sm" :class="skeletonNameWidth" />
           </div>
           <Tooltip v-else-if="workshopUrl">
             <TooltipTrigger as-child>
@@ -201,8 +201,8 @@ async function setExpanded(open) {
           </Tooltip>
           <span v-else class="mod-name mod-reveal">{{ mod.name || mod.id }}</span>
           <div v-if="!mod" class="mod-status h-4">
-            <Skeleton class="h-3.5 w-28 rounded" />
-            <Skeleton class="h-3.5 w-14 rounded" />
+            <Skeleton class="h-3.5 w-28 rounded-sm" />
+            <Skeleton class="h-3.5 w-14 rounded-sm" />
           </div>
           <div v-else class="mod-status mod-reveal">
             <span class="mod-id">{{ mod.id }}</span>
@@ -225,7 +225,7 @@ async function setExpanded(open) {
       <div v-if="!mod" class="mod-entry-actions">
         <div class="mod-toggle">
           <Skeleton class="h-[18px] w-8 rounded-full" />
-          <Skeleton class="h-3.5 w-10 rounded" />
+          <Skeleton class="h-3.5 w-10 rounded-sm" />
         </div>
         <Skeleton class="size-7 rounded-lg" />
         <Skeleton class="size-7 rounded-lg" />
@@ -248,7 +248,7 @@ async function setExpanded(open) {
           <SheetContent class="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl" :show-close-button="false" :aria-describedby="undefined">
             <SheetHeader class="shrink-0 border-b p-4 pr-14 sm:p-6 sm:pr-14">
               <SheetTitle class="break-words">{{ mod.name || mod.id }}</SheetTitle>
-              <span v-if="frozen" class="text-sm text-amber-700 dark:text-amber-400">服务器运行中，配置只读</span>
+              <span v-if="frozen" class="text-sm text-warning">服务器运行中，配置只读</span>
             </SheetHeader>
             <Button variant="ghost" size="icon-sm" class="absolute right-3 top-3" aria-label="关闭配置" :disabled="configForm?.saving" @click="setExpanded(false)"><Icon name="x" :size="18" /></Button>
             <ModConfigForm ref="configForm" :room-id="rooms.currentId" :shard="shard" :mod="mod" :disabled="frozen" @saved="emit('changed')" />
@@ -296,8 +296,8 @@ async function setExpanded(open) {
     transform: translateY(8px);
   }
 }
-.mod-entry-head { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-.mod-summary { display: flex; align-items: center; gap: 14px; flex: 1 1 280px; min-width: 0; }
+.mod-entry-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-panel); }
+.mod-summary { display: flex; align-items: center; gap: var(--space-group); flex: 1 1 280px; min-width: 0; }
 .mod-cover {
   display: grid;
   place-items: center;
@@ -305,30 +305,29 @@ async function setExpanded(open) {
   height: 56px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--surface-3);
-  color: var(--text-muted);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 .mod-cover img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline: 1px solid var(--border);
   outline-offset: -1px;
 }
-:global([data-theme="dark"]) .mod-cover img { outline-color: oklch(1 0 0 / 0.1); }
 .mod-info { min-width: 0; }
 .mod-name { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-.mod-workshop-link { color: var(--text); text-decoration: none; }
-.mod-workshop-link svg { display: inline; margin-left: 6px; vertical-align: -2px; color: var(--text-muted); }
-.mod-workshop-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 2px; }
+.mod-workshop-link { color: var(--foreground); text-decoration: none; }
+.mod-workshop-link svg { display: inline; margin-left: var(--space-tight); vertical-align: -2px; color: var(--muted-foreground); }
+.mod-workshop-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: var(--radius-sm); }
 @media (hover: hover) {
-  .mod-workshop-link:hover { color: var(--legacy-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .mod-workshop-link:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 }
-.mod-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mod-status { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-related); margin-top: var(--space-tight); }
 .mod-id { overflow-wrap: anywhere; }
-.mod-entry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.mod-toggle { display: inline-flex; align-items: center; min-height: 28px; gap: 8px; margin-right: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.mod-entry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-related); margin-left: auto; }
+.mod-toggle { display: inline-flex; align-items: center; min-height: 28px; gap: var(--space-related); margin-right: var(--space-related); font-size: 12px; font-weight: 500; cursor: pointer; }
 @media (max-width: 640px) {
   .mod-summary { flex-basis: 100%; }
   .mod-entry-actions { width: 100%; justify-content: flex-end; }

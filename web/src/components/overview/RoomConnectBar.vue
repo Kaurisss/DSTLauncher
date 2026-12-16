@@ -50,8 +50,8 @@ const shardTotal = computed(() => enabledShards.value.length);
 const shardRunning = computed(() => rooms.statuses.filter(s => s.state === 'running').length);
 
 const shardDotClass = computed(() => {
-  if (!shardTotal.value || !shardRunning.value) return 'bg-muted-foreground/35';
-  return shardRunning.value === shardTotal.value ? 'bg-emerald-500' : 'bg-amber-500';
+  if (!shardTotal.value || !shardRunning.value) return 'bg-muted-foreground/50';
+  return shardRunning.value === shardTotal.value ? 'bg-success' : 'bg-warning';
 });
 
 const shardSub = computed(() => {
@@ -257,19 +257,19 @@ onMounted(() => {
 <template>
   <UiCard class="h-full" fill>
     <template #title>
-      <span class="inline-flex flex-wrap items-center gap-1.5">
+      <span class="inline-flex flex-wrap items-center gap-related">
         <span>房间概览</span>
         <template v-if="initialLoading">
           <Skeleton class="h-5 w-11 rounded-full" />
           <Skeleton class="h-5 w-14 rounded-full" />
         </template>
         <template v-else-if="room">
-          <Badge variant="secondary" class="h-5 px-2 text-[11px] font-medium">{{ modeLabel }}</Badge>
-          <Badge variant="outline" class="h-5 gap-1 px-2 text-[11px] font-normal text-muted-foreground">
+          <Badge variant="secondary" class="h-5 px-2 text-2xs font-medium">{{ modeLabel }}</Badge>
+          <Badge variant="outline" class="h-5 gap-1 px-2 text-2xs font-normal text-muted-foreground">
             <PhWifiHigh class="size-3" aria-hidden="true" />
             <span>{{ networkLabel }}</span>
           </Badge>
-          <Badge v-if="room.password" variant="outline" class="h-5 gap-1 px-2 text-[11px] font-normal text-muted-foreground">
+          <Badge v-if="room.password" variant="outline" class="h-5 gap-1 px-2 text-2xs font-normal text-muted-foreground">
             <PhLockSimple class="size-3" aria-hidden="true" />
             <span>有密码</span>
           </Badge>
@@ -282,44 +282,44 @@ onMounted(() => {
         <Skeleton class="h-7 w-[86px] rounded-md" />
       </template>
       <template v-else-if="room">
-        <Button variant="outline" size="sm" class="h-7 gap-1.5 ps-2 pe-2.5 text-xs" @click="ui.select('console')">
+        <Button variant="outline" size="sm" class="h-7 gap-tight px-related text-xs" @click="ui.select('console')">
           <PhTerminalWindow class="size-3.5" aria-hidden="true" />
           <span>控制台</span>
         </Button>
-        <Button variant="outline" size="sm" class="h-7 gap-1.5 ps-2 pe-2.5 text-xs" @click="ui.openRoomEditor(room.id, 'general')">
+        <Button variant="outline" size="sm" class="h-7 gap-tight px-related text-xs" @click="ui.openRoomEditor(room.id, 'general')">
           <PhPencilSimple class="size-3.5" aria-hidden="true" />
           <span>编辑房间</span>
         </Button>
       </template>
     </template>
 
-    <div v-if="initialLoading" role="status" aria-label="正在加载房间概览" class="flex min-h-0 flex-1 flex-col justify-between gap-3">
-      <div class="grid grid-cols-3 gap-2.5">
+    <div v-if="initialLoading" role="status" aria-label="正在加载房间概览" class="flex min-h-0 flex-1 flex-col justify-between gap-group">
+      <div class="grid grid-cols-3 gap-group">
         <div
           v-for="item in ['运行分片', '已启用模组', '游戏版本']"
           :key="item"
-          class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5"
+          class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group"
         >
-          <span class="text-[11.5px] font-medium text-muted-foreground">{{ item }}</span>
-          <div class="mt-1 flex h-[22.5px] items-center">
-            <Skeleton class="h-4.5 w-14 rounded" />
+          <span class="text-2xs font-medium text-muted-foreground">{{ item }}</span>
+          <div class="mt-tight flex h-[22.5px] items-center">
+            <Skeleton class="h-4.5 w-14 rounded-sm" />
           </div>
-          <div class="mt-0.5 flex h-[16.5px] items-center">
-            <Skeleton class="h-3 w-16 rounded" />
+          <div class="mt-tight flex h-[16.5px] items-center">
+            <Skeleton class="h-3 w-16 rounded-sm" />
           </div>
         </div>
       </div>
 
-      <div class="overview-connect-box grid gap-2 rounded-lg border border-border/80 bg-muted/25 p-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11.5px] font-medium text-muted-foreground">直连代码</span>
+      <div class="overview-connect-box grid gap-related rounded-lg border border-border bg-muted/30 p-group">
+        <div class="flex items-center justify-between gap-related">
+          <div class="flex items-center gap-related">
+            <span class="text-2xs font-medium text-muted-foreground">直连代码</span>
             <Skeleton class="h-7 w-40 rounded-md" />
           </div>
           <Skeleton class="h-6 w-14 rounded-md" />
         </div>
-        <div class="flex min-w-0 items-center justify-between gap-1.5 rounded-md border border-border/75 bg-background px-2.5 py-1.5">
-          <Skeleton class="h-4 w-52 rounded" />
+        <div class="flex min-w-0 items-center justify-between gap-related rounded-md border border-border bg-background px-group py-related">
+          <Skeleton class="h-4 w-52 rounded-sm" />
           <div class="flex shrink-0 items-center gap-1">
             <Skeleton class="size-6 rounded-md" />
             <Skeleton class="h-6 w-12 rounded-md" />
@@ -335,41 +335,41 @@ onMounted(() => {
       </EmptyContent>
     </Empty>
 
-    <div v-else class="flex min-h-0 flex-1 flex-col justify-between gap-3">
+    <div v-else class="flex min-h-0 flex-1 flex-col justify-between gap-group">
       <!-- 房间核心状态三联格 -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5">
-          <span class="text-[11.5px] font-medium text-muted-foreground">运行分片</span>
-          <div class="mt-1 flex items-center gap-1.5 text-lg font-semibold leading-tight tracking-tight tabular-nums">
+      <div class="grid grid-cols-3 gap-group">
+        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
+          <span class="text-2xs font-medium text-muted-foreground">运行分片</span>
+          <div class="mt-tight flex items-center gap-related text-lg font-semibold leading-tight tracking-tight tabular-nums">
             <span aria-hidden="true" :class="['size-2 shrink-0 rounded-full', shardDotClass]" />
             <span>{{ shardRunning }} / {{ shardTotal }}</span>
           </div>
-          <span class="mt-0.5 truncate text-[11px] text-muted-foreground">{{ shardSub }}</span>
+          <span class="mt-tight truncate text-2xs text-muted-foreground">{{ shardSub }}</span>
         </div>
 
         <button
           type="button"
-          class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group text-left transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           @click="ui.select('mods')"
         >
-          <span class="text-[11.5px] font-medium text-muted-foreground">已启用模组</span>
-          <div class="mt-1 text-lg font-semibold leading-tight tracking-tight tabular-nums">
+          <span class="text-2xs font-medium text-muted-foreground">已启用模组</span>
+          <div class="mt-tight text-lg font-semibold leading-tight tracking-tight tabular-nums">
             {{ room.modCount ?? 0 }}
           </div>
-          <span class="mt-0.5 truncate text-[11px] text-muted-foreground tabular-nums">上限 {{ room.maxPlayers }} 人</span>
+          <span class="mt-tight truncate text-2xs text-muted-foreground tabular-nums">上限 {{ room.maxPlayers }} 人</span>
         </button>
 
-        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5">
-          <span class="text-[11.5px] font-medium text-muted-foreground">游戏版本</span>
+        <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
+          <span class="text-2xs font-medium text-muted-foreground">游戏版本</span>
           <template v-if="!system.loaded">
-            <div class="mt-1 flex h-[22.5px] items-center"><Skeleton class="h-4 w-16 rounded" /></div>
-            <div class="mt-0.5 flex h-[16.5px] items-center"><Skeleton class="h-3 w-14 rounded" /></div>
+            <div class="mt-tight flex h-[22.5px] items-center"><Skeleton class="h-4 w-16 rounded-sm" /></div>
+            <div class="mt-tight flex h-[16.5px] items-center"><Skeleton class="h-3 w-14 rounded-sm" /></div>
           </template>
           <template v-else>
-            <div class="mt-1 truncate font-mono text-base font-semibold leading-tight tracking-tight tabular-nums">
+            <div class="mt-tight truncate font-mono text-base font-semibold leading-tight tracking-tight tabular-nums">
               {{ system.version ? `v${system.version}` : '—' }}
             </div>
-            <span class="mt-0.5 truncate text-[11px] text-muted-foreground">
+            <span class="mt-tight truncate text-2xs text-muted-foreground">
               {{ system.installed ? '服务端已就绪' : '未安装服务端' }}
             </span>
           </template>
@@ -377,14 +377,14 @@ onMounted(() => {
       </div>
 
       <!-- 按分片切换的直连代码区 -->
-      <div class="overview-connect-box grid gap-2 rounded-lg border border-border/80 bg-muted/25 p-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span class="text-[11.5px] font-medium text-muted-foreground">直连代码</span>
+      <div class="overview-connect-box grid gap-related rounded-lg border border-border bg-muted/30 p-group">
+        <div class="flex flex-wrap items-center justify-between gap-related">
+          <div class="flex min-w-0 flex-wrap items-center gap-related">
+            <span class="text-2xs font-medium text-muted-foreground">直连代码</span>
             <Badge
               v-if="isActiveCustom"
               variant="secondary"
-              class="h-4.5 border-primary/20 bg-primary/10 px-1.5 text-[10.5px] font-medium text-primary"
+              class="h-4.5 border-success/30 bg-success-soft px-related text-2xs font-medium text-success"
             >
               自定义
             </Badge>
@@ -393,7 +393,7 @@ onMounted(() => {
                 v-for="sh in enabledShards"
                 :key="sh.name"
                 type="button"
-                class="seg-btn h-5.5 px-2 text-[11.5px]"
+                class="seg-btn h-5.5 px-related text-2xs"
                 :class="{ 'is-active': activeShard?.name === sh.name }"
                 :aria-pressed="activeShard?.name === sh.name"
                 @click="selectedShard = sh.name"
@@ -401,7 +401,7 @@ onMounted(() => {
                 {{ shardDisplayName(sh) }}
               </button>
             </div>
-            <span v-else-if="activeShard" class="text-[11.5px] text-muted-foreground">
+            <span v-else-if="activeShard" class="text-2xs text-muted-foreground">
               {{ shardDisplayName(activeShard) }}
             </span>
           </div>
@@ -414,7 +414,7 @@ onMounted(() => {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    class="h-6 gap-1 rounded-md px-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
+                    class="h-6 gap-tight rounded-md px-related text-2xs text-muted-foreground hover:text-foreground"
                   >
                     <PhSlidersHorizontal class="size-3" aria-hidden="true" />
                     <span>自定义</span>
@@ -449,17 +449,17 @@ onMounted(() => {
                 <div class="grid gap-2">
                   <div class="flex items-baseline justify-between gap-2">
                     <span class="text-xs font-medium text-foreground">各分片映射端口</span>
-                    <span class="text-[11px] text-muted-foreground">留空使用默认游戏端口</span>
+                    <span class="text-2xs text-muted-foreground">留空使用默认游戏端口</span>
                   </div>
                   <div class="grid gap-2 sm:grid-cols-2">
                     <div
                       v-for="sh in enabledShards"
                       :key="sh.name"
-                      class="grid gap-1 rounded-lg border border-border/80 bg-muted/25 p-2.5"
+                      class="grid gap-1 rounded-lg border border-border bg-muted/30 p-group"
                     >
                       <label :for="`connect-port-${sh.name}`" class="flex items-center justify-between gap-1 text-xs font-medium">
                         <span class="truncate">{{ shardDisplayName(sh) }}</span>
-                        <span class="font-mono text-[11px] font-normal text-muted-foreground tabular-nums">默认 {{ sh.serverPort }}</span>
+                        <span class="font-mono text-2xs font-normal text-muted-foreground tabular-nums">默认 {{ sh.serverPort }}</span>
                       </label>
                       <Input
                         :id="`connect-port-${sh.name}`"
@@ -501,18 +501,18 @@ onMounted(() => {
           </Dialog>
         </div>
 
-        <div class="flex min-w-0 items-center justify-between gap-1.5 rounded-md border border-border/75 bg-background px-2.5 py-1.5">
-          <Skeleton v-if="ipLoading && !effectiveIp" class="h-4 w-52 rounded" />
+        <div class="flex min-w-0 items-center justify-between gap-tight rounded-md border border-border bg-background px-related py-related">
+          <Skeleton v-if="ipLoading && !effectiveIp" class="h-4 w-52 rounded-sm" />
           <code
             v-else-if="displayCommand"
-            class="min-w-0 flex-1 truncate rounded bg-transparent font-mono text-xs text-foreground"
+            class="min-w-0 flex-1 truncate rounded-sm bg-transparent font-mono text-xs text-foreground"
             :title="displayCommand"
           >{{ displayCommand }}</code>
           <span v-else class="min-w-0 flex-1 truncate text-xs text-muted-foreground">
             {{ ipInfo.error || '未探测到外网 IP' }}
           </span>
 
-          <div class="flex shrink-0 items-center gap-0.5">
+          <div class="flex shrink-0 items-center gap-tight">
             <Tooltip v-if="room.password && connectCommand">
               <TooltipTrigger as-child>
                 <Button
@@ -550,11 +550,11 @@ onMounted(() => {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  class="h-6 gap-1 rounded-md px-2 text-[11.5px]"
+                  class="h-6 gap-1 rounded-md px-2 text-2xs"
                   aria-label="复制直连代码"
                   @click="copyConnect"
                 >
-                  <component :is="copied ? PhCheck : PhCopy" :class="['size-3', copied && 'text-emerald-600 dark:text-emerald-400']" aria-hidden="true" />
+                  <component :is="copied ? PhCheck : PhCopy" :class="['size-3', copied && 'text-success']" aria-hidden="true" />
                   <span>{{ copied ? '已复制' : '复制' }}</span>
                 </Button>
               </TooltipTrigger>

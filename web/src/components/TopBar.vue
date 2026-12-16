@@ -43,9 +43,9 @@ function onTheme() {
 <template>
   <header
     data-slot="app-header"
-    class="relative z-20 flex h-12 w-full min-w-0 shrink-0 items-center justify-between gap-3 border-b border-border/75 bg-background px-3 text-foreground"
+    class="relative z-20 flex h-12 w-full min-w-0 shrink-0 items-center justify-between gap-group border-b border-border bg-background px-group text-foreground"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <div class="flex min-w-0 flex-1 items-center gap-related">
       <Tooltip>
         <TooltipTrigger as-child>
           <SidebarTrigger
@@ -58,16 +58,16 @@ function onTheme() {
         <TooltipContent>展开或收起导航 (Ctrl+B)</TooltipContent>
       </Tooltip>
 
-      <span aria-hidden="true" class="h-4 w-px shrink-0 bg-border/80" />
+      <span aria-hidden="true" class="h-4 w-px shrink-0 bg-border" />
 
-      <div class="flex min-w-0 items-center gap-1.5">
+      <div class="flex min-w-0 items-center gap-tight">
         <span class="hidden shrink-0 text-xs font-medium text-muted-foreground sm:inline">{{ groupLabel }}</span>
-        <span aria-hidden="true" class="hidden shrink-0 select-none text-xs text-muted-foreground/45 sm:inline">/</span>
+        <span aria-hidden="true" class="hidden shrink-0 select-none text-xs text-muted-foreground/50 sm:inline">/</span>
         <h1 class="truncate text-sm font-semibold text-foreground">{{ pageTitle }}</h1>
       </div>
     </div>
 
-    <div class="flex min-w-0 shrink-0 items-center gap-1.5">
+    <div class="flex min-w-0 shrink-0 items-center gap-related">
       <Select
         v-if="!ui.isGlobalTab"
         :model-value="rooms.currentId ? String(rooms.currentId) : ''"
@@ -78,20 +78,20 @@ function onTheme() {
           id="roomSelect"
           aria-label="房间"
           size="sm"
-          class="h-7.5 w-auto min-w-[140px] max-w-[200px] rounded-lg border-border/80 bg-background px-2.5 text-xs shadow-none hover:bg-muted/50 sm:max-w-[340px] md:max-w-[420px] lg:max-w-[480px]"
+          class="h-7.5 w-auto min-w-[140px] max-w-[200px] rounded-lg border-border bg-background px-related text-xs shadow-none hover:bg-muted/60 sm:max-w-[340px] md:max-w-[420px] lg:max-w-[480px]"
         >
           <SelectValue as-child>
-            <span class="flex min-w-0 flex-1 items-center gap-1.5">
+            <span class="flex min-w-0 flex-1 items-center gap-related">
               <span
                 v-if="rooms.current"
                 aria-hidden="true"
                 :data-running="isRoomRunning(rooms.current) ? 'true' : 'false'"
-                :class="['size-2 shrink-0 rounded-full', isRoomRunning(rooms.current) ? 'bg-emerald-500' : 'bg-muted-foreground/35']"
+                :class="['size-2 shrink-0 rounded-full', isRoomRunning(rooms.current) ? 'bg-success' : 'bg-muted-foreground/50']"
               />
               <span class="truncate text-xs font-medium">{{ rooms.current?.name || (rooms.list.length ? '选择房间' : '（暂无房间）') }}</span>
               <span
                 v-if="roomDetails"
-                class="hidden shrink-0 items-center rounded bg-muted/70 px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground tabular-nums sm:inline-flex"
+                class="hidden h-5 shrink-0 items-center rounded-sm bg-muted/60 px-related text-2xs leading-none text-muted-foreground tabular-nums sm:inline-flex"
               >
                 {{ roomDetails }}
               </span>
@@ -105,7 +105,7 @@ function onTheme() {
                 <span
                   aria-hidden="true"
                   :data-running="isRoomRunning(room) ? 'true' : 'false'"
-                  :class="['size-2 shrink-0 rounded-full', isRoomRunning(room) ? 'bg-emerald-500' : 'bg-muted-foreground/35']"
+                  :class="['size-2 shrink-0 rounded-full', isRoomRunning(room) ? 'bg-success' : 'bg-muted-foreground/50']"
                 />
                 <span class="truncate">{{ room.name }}</span>
               </span>
@@ -119,7 +119,7 @@ function onTheme() {
           <Button
             variant="outline"
             size="icon-sm"
-            class="size-7.5 shrink-0 rounded-lg border-border/80 bg-background text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+            class="size-7.5 shrink-0 rounded-lg border-border bg-background text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
             aria-label="切换主题"
             @click="onTheme"
           >

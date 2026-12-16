@@ -112,9 +112,92 @@ for (const file of files) {
   }
 }
 
+const TOKEN_CHECK_EXCLUDED = new Set([
+  'src/styles/tokens.css',
+  'src/lib/mapTerrain.js',
+  'src/lib/mapLandmarks.js',
+  'src/components/rooms/SavedMapViewport.vue',
+]);
+
+const CUSTOM_UI_FILES = new Set([
+  'src/components/ui/Icon.vue',
+  'src/components/ui/IconAction.vue',
+  'src/components/ui/UiCard.vue',
+  'src/components/ui/UiProgress.vue',
+  'src/components/ui/UiToolbar.vue',
+  'src/components/ui/UiToolbarFilters.vue',
+]);
+
+const PALETTE_CLASS_RE = /\b(?:bg|text|border|ring|outline|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)(?:\/\d+)?\b/g;
+const ARBITRARY_FONT_SIZE_RE = /\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g;
+const ARBITRARY_RADIUS_RE = /\brounded-\[\d+(?:\.\d+)?px\]/g;
+const NON_4PX_TW_SPACING_RE = /(?:^|[\s"'`:])(-?(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(?:\d+\.5|\[\d+(?:\.\d+)?px\]))(?=[\s"'`]|$)/g;
+const CSS_SPACING_DECL_RE = /\b(?:padding|margin)(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?\s*:\s*([^;]+);|\b(?:row-|column-)?gap\s*:\s*([^;]+);/g;
+const RAW_CSS_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|oklch\(/g;
+
+function shouldCheckDesignTokens(relPath) {
+  if (TOKEN_CHECK_EXCLUDED.has(relPath)) return false;
+  if (relPath.startsWith('src/components/ui/') && !CUSTOM_UI_FILES.has(relPath)) return false;
+  return true;
+}
+
+const cssFiles = [];
+for (const name of fs.readdirSync(path.join(src, 'styles'))) {
+  if (name.endsWith('.css')) cssFiles.push(path.join(src, 'styles', name));
+}
+
+for (const file of [...files, ...cssFiles]) {
+  const relPath = rel(file);
+  if (!shouldCheckDesignTokens(relPath)) continue;
+  const text = fs.readFileSync(file, 'utf8');
+
+  if (relPath.endsWith('.css')) {
+    const stripped = text.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of stripped.matchAll(RAW_CSS_COLOR_RE)) {
+      problems.push(`${relPath}  ->  禁止在 tokens.css 外硬编码颜色值：${m[0]}`);
+    }
+    if (relPath === 'src/styles/legacy.css' && /--(?:radius|shadow)(?:-[a-z0-9-]+)?\s*:/.test(stripped)) {
+      problems.push(`${relPath}  ->  禁止在 legacy.css 重复定义 --radius* / --shadow* 变量`);
+    }
+    for (const m of stripped.matchAll(CSS_SPACING_DECL_RE)) {
+      const val = (m[1] || m[2] || '').trim();
+      for (const part of val.split(/\s+/)) {
+        if (/^-?\d*\.?\d+px$/.test(part)) {
+          const px = parseFloat(part);
+          if (px !== 0 && Math.abs(px) % 4 !== 0) {
+            problems.push(`${relPath}  ->  间距值必须是 4 的倍数或使用 --space-* Token：${part}`);
+          }
+        }
+      }
+    }
+    continue;
+  }
+
+  for (const m of text.matchAll(PALETTE_CLASS_RE)) {
+    problems.push(`${relPath}  ->  禁止使用原始 Tailwind 调色板类，请改用语义 Token：${m[0]}`);
+  }
+  for (const m of text.matchAll(ARBITRARY_FONT_SIZE_RE)) {
+    problems.push(`${relPath}  ->  禁止使用任意字号，请改用标准字号阶梯（text-2xs/xs/sm/base/lg）：${m[0]}`);
+  }
+  for (const m of text.matchAll(ARBITRARY_RADIUS_RE)) {
+    problems.push(`${relPath}  ->  禁止使用任意圆角，请改用标准圆角阶梯（rounded-sm/md/lg/xl/full）：${m[0]}`);
+  }
+  const nonStyleText = text.replace(/<style[\s\S]*?<\/style>/g, '');
+  for (const m of nonStyleText.matchAll(NON_4PX_TW_SPACING_RE)) {
+    problems.push(`${relPath}  ->  禁止使用非 4px 倍数或像素任意值间距，请改用 4px 阶梯或语义间距（tight/related/group/panel/section/page）：${m[1]}`);
+  }
+  const styleBlock = text.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+  if (styleBlock) {
+    const stripped = styleBlock[1].replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of stripped.matchAll(RAW_CSS_COLOR_RE)) {
+      problems.push(`${relPath}  ->  <style> 中禁止硬编码颜色值，请改用 CSS 变量：${m[0]}`);
+    }
+  }
+}
+
 if (problems.length) {
   console.error('源码自检未通过：');
   problems.forEach(p => console.error('  [x] ' + p));
   process.exit(1);
 }
-console.log(`源码自检通过（${files.length} 个文件；@/ 导入可解析、视图均为单一根节点）`);
+console.log(`源码自检通过（${files.length} 个文件；@/ 导入可解析、视图均为单一根节点、设计 Token 规范通过）`);

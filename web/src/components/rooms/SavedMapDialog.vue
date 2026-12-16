@@ -288,7 +288,7 @@ function selectPlayer(userid) {
         </label>
         <IconAction icon="refresh" variant="ghost" label="刷新地图" :disabled="loading" @click="refreshAll" />
         <time v-if="data" class="ml-auto text-xs text-muted-foreground">保存于 {{ fmtTime(data.savedAt) }}</time>
-        <Skeleton v-else-if="loading" class="ml-auto h-4 w-[148px] rounded" aria-hidden="true" />
+        <Skeleton v-else-if="loading" class="ml-auto h-4 w-[148px] rounded-sm" aria-hidden="true" />
       </div>
       <p v-if="error" role="alert" class="break-words text-sm text-destructive">{{ error }}</p>
       <div v-else-if="loading" role="status" aria-label="正在读取世界保存点" class="grid h-[min(58dvh,36rem)] min-h-[27rem] shrink-0 grid-rows-[minmax(15rem,1fr)_12rem] overflow-hidden rounded-md border md:min-h-[24rem] md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-1">
@@ -298,9 +298,9 @@ function selectPlayer(userid) {
           <div class="grid min-h-0 flex-1 content-start gap-1 overflow-hidden">
             <div v-for="(row, i) in SKELETON_LANDMARKS" :key="i" class="flex items-center gap-3 rounded-lg border border-transparent px-2 py-2">
               <Skeleton class="size-6 shrink-0 rounded-md" />
-              <div class="grid min-w-0 flex-1 gap-0.5">
-                <div class="flex h-5 items-center"><Skeleton class="h-3.5 rounded" :style="{ width: row.name }" /></div>
-                <div class="flex h-4 items-center"><Skeleton class="h-3 rounded" :style="{ width: row.coord }" /></div>
+              <div class="grid min-w-0 flex-1 gap-tight">
+                <div class="flex h-5 items-center"><Skeleton class="h-3.5 rounded-sm" :style="{ width: row.name }" /></div>
+                <div class="flex h-4 items-center"><Skeleton class="h-3 rounded-sm" :style="{ width: row.coord }" /></div>
               </div>
             </div>
           </div>
@@ -319,10 +319,10 @@ function selectPlayer(userid) {
           @select-player="selectPlayer"
         />
         <aside class="flex min-h-0 flex-col gap-2 border-t p-3 md:border-t-0 md:border-l" aria-label="玩家与地标定位">
-          <section v-if="showPlayers" class="flex shrink-0 flex-col gap-1.5 border-b pb-2.5" aria-label="地图在线玩家">
+          <section v-if="showPlayers" class="flex shrink-0 flex-col gap-tight border-b pb-related" aria-label="地图在线玩家">
             <div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="size-2 rounded-full" :class="canPollPlayers ? 'bg-emerald-500' : 'bg-muted-foreground/40'" aria-hidden="true" />
+              <span class="inline-flex items-center gap-tight">
+                <span class="size-2 rounded-full" :class="canPollPlayers ? 'bg-success' : 'bg-muted-foreground/50'" aria-hidden="true" />
                 <span>在线玩家</span>
               </span>
               <span v-if="canPollPlayers" class="tabular-nums">{{ mapPlayers.length }} 人</span>
@@ -331,7 +331,7 @@ function selectPlayer(userid) {
               <li v-for="player in mapPlayers" :key="player.userid">
                 <Button
                   :variant="selectedPlayerId === player.userid ? 'secondary' : 'ghost'"
-                  class="h-auto w-full justify-start gap-2.5 px-2 py-1.5"
+                  class="h-auto w-full justify-start gap-group px-2 py-related"
                   :aria-label="`定位玩家${player.name || player.userid}（${formatWorldCoordinates(player.worldX, player.worldZ)}）`"
                   :aria-pressed="selectedPlayerId === player.userid"
                   @click="selectPlayer(player.userid)"
@@ -343,19 +343,19 @@ function selectPlayer(userid) {
                     width="24"
                     height="24"
                     class="size-6 shrink-0 rounded-full object-cover ring-2"
-                    :class="player.ghost ? 'opacity-70 ring-destructive/70' : 'ring-emerald-500/80'"
+                    :class="player.ghost ? 'opacity-70 ring-destructive' : 'ring-success'"
                   />
-                  <span class="grid min-w-0 gap-0.5 text-left">
-                    <span class="flex items-center gap-1.5">
+                  <span class="grid min-w-0 gap-tight text-left">
+                    <span class="flex items-center gap-tight">
                       <span class="truncate text-sm">{{ player.name || player.userid }}</span>
-                      <span v-if="player.ghost" class="shrink-0 text-[11px] font-medium text-destructive">幽灵</span>
+                      <span v-if="player.ghost" class="shrink-0 text-2xs font-medium text-destructive">幽灵</span>
                     </span>
                     <span class="truncate text-xs font-normal text-muted-foreground tabular-nums">{{ player.character }} · {{ formatWorldCoordinates(player.worldX, player.worldZ) }}</span>
                   </span>
                 </Button>
               </li>
             </ul>
-            <p v-else class="px-1 text-xs" :class="playersError ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'">{{ playerEmptyHint }}</p>
+            <p v-else class="px-1 text-xs" :class="playersError ? 'text-warning' : 'text-muted-foreground'">{{ playerEmptyHint }}</p>
           </section>
           <Input v-model="search" placeholder="搜索地标" aria-label="搜索地标" class="shrink-0" />
           <ul class="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto" aria-label="地图地标清单">
@@ -363,7 +363,7 @@ function selectPlayer(userid) {
               <Button :variant="selectedId === point.id ? 'secondary' : 'ghost'" class="h-auto w-full justify-start gap-3 px-2 py-2" :aria-label="`定位${point.name}（${landmarkCoordinates(point, data)}）`" :aria-pressed="selectedId === point.id" @click="selectLandmark(point.id)">
                 <img v-if="iconUrlOf(point)" :src="iconUrlOf(point)" alt="" aria-hidden="true" width="24" height="24" class="size-6 shrink-0 object-contain" />
                 <component :is="landmarkStyle(point.kind).icon" v-else data-icon="inline-start" :style="{ color: landmarkStyle(point.kind).color }" weight="bold" />
-                <span class="grid min-w-0 gap-0.5 text-left"><span class="truncate">{{ point.name }}</span><span class="text-xs font-normal text-muted-foreground tabular-nums">{{ landmarkCoordinates(point, data) }}</span></span>
+                <span class="grid min-w-0 gap-tight text-left"><span class="truncate">{{ point.name }}</span><span class="text-xs font-normal text-muted-foreground tabular-nums">{{ landmarkCoordinates(point, data) }}</span></span>
               </Button>
             </li>
             <li v-if="!landmarks.length" class="p-2 text-sm text-muted-foreground">{{ search ? '未找到地标' : '此保存点没有已识别地标' }}</li>
@@ -371,13 +371,13 @@ function selectPlayer(userid) {
         </aside>
       </div>
       <div v-if="loading" class="flex max-h-16 shrink-0 flex-wrap gap-x-4 gap-y-2 overflow-hidden" aria-hidden="true">
-        <div v-for="(w, i) in SKELETON_LEGEND_WIDTHS" :key="i" class="flex h-4 items-center gap-1.5">
+        <div v-for="(w, i) in SKELETON_LEGEND_WIDTHS" :key="i" class="flex h-4 items-center gap-tight">
           <Skeleton class="size-2.5 shrink-0 rounded-sm" />
-          <Skeleton class="h-3 rounded" :style="{ width: w }" />
+          <Skeleton class="h-3 rounded-sm" :style="{ width: w }" />
         </div>
       </div>
       <ul v-else-if="data" class="flex max-h-16 shrink-0 flex-wrap gap-x-4 gap-y-2 overflow-y-auto text-xs text-muted-foreground" aria-label="地形图例">
-        <li v-for="terrain in data.terrainLegend" :key="terrain.id" class="flex items-center gap-1.5"><span class="size-2.5 shrink-0 rounded-sm" :style="{ background: terrain.color }" aria-hidden="true" />{{ terrain.label }}</li>
+        <li v-for="terrain in data.terrainLegend" :key="terrain.id" class="flex items-center gap-tight"><span class="size-2.5 shrink-0 rounded-sm" :style="{ background: terrain.color }" aria-hidden="true" />{{ terrain.label }}</li>
       </ul>
     </DialogContent>
   </Dialog>

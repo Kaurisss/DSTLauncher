@@ -173,7 +173,7 @@ onUnmounted(() => {
           <h1 class="text-base font-semibold leading-tight">DST 开服控制台</h1>
         </div>
       </div>
-      <div class="grid gap-1.5">
+      <div class="grid gap-tight">
         <label for="login-username" class="text-xs font-medium text-muted-foreground">用户名</label>
         <Input
           id="login-username"
@@ -181,7 +181,7 @@ onUnmounted(() => {
           autocomplete="username"
         />
       </div>
-      <div class="grid gap-1.5">
+      <div class="grid gap-tight">
         <label for="login-password" class="text-xs font-medium text-muted-foreground">面板访问密码</label>
         <Input
           id="login-password"
@@ -201,10 +201,10 @@ onUnmounted(() => {
   <SidebarProvider v-else class="flex h-dvh min-h-0 w-screen flex-row overflow-hidden bg-sidebar" style="--sidebar-width: 224px" @update:open="animateSidebarChange">
     <a href="#page-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:shadow-md">跳到内容</a>
     <AppSidebar />
-    <div ref="workspace" data-slot="main-workspace" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:p-2 md:pl-0">
+    <div ref="workspace" data-slot="main-workspace" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:p-related md:pl-0">
       <div
         data-slot="app-shell-surface"
-        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-xl md:border md:border-border/85 md:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_-8px_rgba(15,23,42,0.08)] dark:md:border-border dark:md:shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
+        class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-xl md:border md:border-border md:shadow-xs"
       >
         <TopBar />
         <main
@@ -216,7 +216,7 @@ onUnmounted(() => {
           ]"
           :style="cardScroll ? undefined : { scrollbarGutter: 'stable' }"
         >
-          <div :class="['page-view w-full max-w-[2400px] min-w-0 p-3', cardScroll ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'shrink-0']">
+          <div :class="['page-view w-full max-w-[2400px] min-w-0 p-group', cardScroll ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'shrink-0']">
             <!-- 不延迟旧视图卸载，快速导航和换房始终只保留一个业务实例。 -->
             <component :is="currentView" :key="viewKey" />
           </div>

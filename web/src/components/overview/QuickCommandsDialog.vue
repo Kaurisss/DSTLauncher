@@ -104,7 +104,7 @@ function onExecute() {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child>
-      <Button type="button" variant="outline" size="sm" class="h-8 shrink-0 gap-1.5 ps-2 pe-2.5 text-xs" :disabled="disabled">
+      <Button type="button" variant="outline" size="sm" class="h-8 shrink-0 gap-tight ps-2 pe-related text-xs" :disabled="disabled">
         <PhLightning class="size-3.5" aria-hidden="true" />
         <span class="hidden sm:inline">快捷指令</span>
       </Button>
@@ -117,7 +117,7 @@ function onExecute() {
 
       <div class="grid gap-4">
         <Tabs v-model="scope">
-          <TabsList aria-label="指令分类" class="h-7 p-0.5">
+          <TabsList aria-label="指令分类" class="h-7 p-tight">
             <TabsTrigger value="world" class="px-3 text-xs">世界指令</TabsTrigger>
             <TabsTrigger value="player" class="px-3 text-xs">玩家指令</TabsTrigger>
           </TabsList>
@@ -163,9 +163,9 @@ function onExecute() {
           <Input id="quick-cmd-announce" v-model="announceText" autocomplete="off" maxlength="200" placeholder="输入要全服广播的内容…" />
         </Field>
 
-        <div class="grid gap-1.5">
+        <div class="grid gap-tight">
           <span class="text-xs font-medium text-muted-foreground">将生成的指令</span>
-          <pre class="max-h-24 overflow-auto rounded-lg border border-border bg-muted/35 p-2.5 font-mono text-xs break-all whitespace-pre-wrap text-foreground">{{ generatedCommand || '请先补全上方必填参数' }}</pre>
+          <pre class="max-h-24 overflow-auto rounded-lg border border-border bg-muted/30 p-group font-mono text-xs break-all whitespace-pre-wrap text-foreground">{{ generatedCommand || '请先补全上方必填参数' }}</pre>
         </div>
       </div>
 
@@ -173,11 +173,11 @@ function onExecute() {
         <DialogClose as-child>
           <Button type="button" variant="outline" size="sm">取消</Button>
         </DialogClose>
-        <Button type="button" variant="outline" size="sm" class="gap-1.5" :disabled="!generatedCommand" @click="onFill">
+        <Button type="button" variant="outline" size="sm" class="gap-tight" :disabled="!generatedCommand" @click="onFill">
           <PhTerminalWindow class="size-3.5" aria-hidden="true" />
           <span>填入命令栏</span>
         </Button>
-        <Button type="button" size="sm" class="gap-1.5" :disabled="!generatedCommand || disabled" @click="onExecute">
+        <Button type="button" size="sm" class="gap-tight" :disabled="!generatedCommand || disabled" @click="onExecute">
           <PhPlay class="size-3.5" aria-hidden="true" />
           <span>立即执行</span>
         </Button>

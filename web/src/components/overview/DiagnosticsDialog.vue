@@ -65,7 +65,7 @@ async function refresh() {
         <h3 class="text-sm font-semibold">{{ group.label }}</h3>
         <p v-if="group.error" role="alert" class="text-sm text-destructive">{{ group.error }}</p>
         <p v-else-if="!group.findings.length" class="text-sm text-muted-foreground">未发现已识别问题</p>
-        <article v-for="(finding, index) in group.findings" :key="`${finding.code}-${index}`" class="grid min-w-0 gap-2 rounded-lg bg-muted/50 p-4">
+        <article v-for="(finding, index) in group.findings" :key="`${finding.code}-${index}`" class="grid min-w-0 gap-2 rounded-lg bg-muted/60 p-4">
           <div class="flex flex-wrap items-center gap-2"><Badge variant="outline">{{ finding.stage }}</Badge><h4 class="text-sm font-medium">{{ finding.title }}</h4></div>
           <p class="text-sm">{{ finding.suggestion }}</p>
           <div v-if="finding.mods.length" class="flex flex-wrap gap-2">

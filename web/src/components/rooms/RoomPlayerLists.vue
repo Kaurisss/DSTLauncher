@@ -127,13 +127,13 @@ async function change(id, remove = false) {
     <section :aria-label="selected.title" class="min-w-0 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <Tabs v-model="kind">
-          <TabsList aria-label="名单类型" class="h-7 p-0.5">
+          <TabsList aria-label="名单类型" class="h-7 p-tight">
             <TabsTrigger
               v-for="item in kinds"
               :key="item.key"
               :value="item.key"
               :disabled="busy"
-              class="px-2.5 text-xs"
+              class="px-related text-xs"
             >
               {{ item.title }}
             </TabsTrigger>
@@ -141,14 +141,14 @@ async function change(id, remove = false) {
         </Tabs>
         <span class="text-xs text-muted-foreground">{{ selected.hint }}</span>
       </div>
-      <p v-if="file" class="truncate rounded-md bg-muted/45 px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground" :title="file">
+      <p v-if="file" class="truncate rounded-md bg-muted/60 px-related py-related font-mono text-2xs text-muted-foreground" :title="file">
         {{ file }}
       </p>
 
       <div v-if="loading" role="status" aria-label="读取名单中" class="grid gap-2">
-        <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-2">
+        <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
           <Skeleton class="size-8 shrink-0 rounded-md" />
-          <div class="grid flex-1 gap-1.5">
+          <div class="grid flex-1 gap-tight">
             <Skeleton class="h-4 w-32" />
             <Skeleton class="h-3 w-40" />
           </div>
@@ -162,8 +162,8 @@ async function change(id, remove = false) {
           已预留 {{ slots }} / {{ room.maxPlayers }} 个位置（最多预留最大人数对应的位置）
         </p>
 
-        <div v-if="needRestart" role="status" class="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-          <PhInfo class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <div v-if="needRestart" role="status" class="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
+          <PhInfo class="mt-tight size-4 shrink-0" aria-hidden="true" />
           <span>房间正在运行：名单增删将在下次重启房间后生效。</span>
         </div>
 
@@ -192,7 +192,7 @@ async function change(id, remove = false) {
         <Input v-if="ids.length" v-model="search" :aria-label="`搜索${selected.title}`" placeholder="搜索游戏名、角色或 ID" />
 
         <ul v-if="filtered.length" class="grid gap-2" :aria-label="`${selected.title}玩家`">
-          <li v-for="id in filtered" :key="id" class="flex min-w-0 items-center gap-2 rounded-lg border border-border/80 px-3 py-2">
+          <li v-for="id in filtered" :key="id" class="flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-2">
             <PlayerIdentity class="min-w-0 flex-1" :id="id" :seen="seen" />
             <IconAction
               variant="ghost"

@@ -136,16 +136,16 @@ async function remove(id) {
     </template>
 
     <div class="min-w-0 space-y-3">
-      <p v-if="file" class="truncate rounded-md bg-muted/45 px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground" :title="file">
+      <p v-if="file" class="truncate rounded-md bg-muted/60 px-related py-related font-mono text-2xs text-muted-foreground" :title="file">
         {{ file }}
       </p>
 
       <Empty v-if="!room"><EmptyDescription>请先在「房间」页新建一个房间</EmptyDescription></Empty>
       <p v-else-if="loadError" role="alert" class="text-sm text-destructive">读取失败：{{ loadError }}</p>
       <div v-else-if="loading" role="status" aria-label="读取管理员中" class="grid gap-2">
-        <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-2">
+        <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
           <Skeleton class="size-8 shrink-0 rounded-md" />
-          <div class="grid flex-1 gap-1.5">
+          <div class="grid flex-1 gap-tight">
             <Skeleton class="h-4 w-32" />
             <Skeleton class="h-3 w-40" />
           </div>
@@ -181,13 +181,13 @@ async function remove(id) {
           游戏内按 <code>`</code> 打开控制台，输入 <code>TheNet:GetUserID()</code> 可查看自己的 Klei ID。
         </p>
 
-        <div v-if="needRestart" role="status" class="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-          <PhInfo class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <div v-if="needRestart" role="status" class="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
+          <PhInfo class="mt-tight size-4 shrink-0" aria-hidden="true" />
           <span>房间正在运行：名单增删将在下次重启房间后生效。</span>
         </div>
 
         <ul v-if="admins.length" class="grid gap-2" aria-label="管理员列表">
-          <li v-for="id in admins" :key="id" class="flex min-w-0 items-center gap-2 rounded-lg border border-border/80 px-3 py-2">
+          <li v-for="id in admins" :key="id" class="flex min-w-0 items-center gap-2 rounded-lg border border-border px-3 py-2">
             <PlayerIdentity class="min-w-0 flex-1" :id="id" :seen="seen" />
             <IconAction
               variant="ghost"

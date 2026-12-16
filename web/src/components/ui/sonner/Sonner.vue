@@ -38,7 +38,7 @@ const delegatedProps = reactiveOmit(props, "class", "toastOptions");
       '--normal-text': 'var(--popover-foreground)',
       '--normal-border': 'var(--border)',
       '--border-radius': 'var(--radius)',
-      '--gray2': 'color-mix(in srgb, var(--popover) 90%, transparent)',
+      '--gray2': 'var(--muted)',
       '--gray3': 'var(--border)',
       '--gray4': 'var(--border)',
       '--gray5': 'var(--border)',
@@ -47,7 +47,7 @@ const delegatedProps = reactiveOmit(props, "class", "toastOptions");
     :toast-options="
       props.toastOptions ?? {
         classes: {
-          toast: 'rounded-2xl',
+          toast: 'rounded-xl',
         },
       }
     "

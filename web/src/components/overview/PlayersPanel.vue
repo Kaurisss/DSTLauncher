@@ -178,7 +178,7 @@ function preventWhileBusy(event) {
       <template #title>
         <span class="inline-flex items-center gap-2">
           <span>在线玩家</span>
-          <Badge v-if="canQuery" variant="secondary" class="h-5 px-1.5 text-[11px] font-medium tabular-nums">
+          <Badge v-if="canQuery" variant="secondary" class="h-5 px-related text-2xs font-medium tabular-nums">
             {{ players.length }} 人
           </Badge>
         </span>
@@ -187,31 +187,31 @@ function preventWhileBusy(event) {
         <IconAction variant="outline" icon="refresh" :label="loading ? '查询中…' : '刷新玩家'" :disabled="!canQuery || loading || busy" @click="reload" />
       </template>
 
-      <div v-if="initialLoading" role="status" aria-label="正在加载玩家状态" class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-center">
+      <div v-if="initialLoading" role="status" aria-label="正在加载玩家状态" class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
         <Skeleton class="size-9 rounded-full" />
-        <div class="grid justify-items-center gap-1.5">
-          <Skeleton class="h-4 w-24 rounded" />
-          <Skeleton class="h-3 w-44 rounded" />
+        <div class="grid justify-items-center gap-tight">
+          <Skeleton class="h-4 w-24 rounded-sm" />
+          <Skeleton class="h-3 w-44 rounded-sm" />
         </div>
       </div>
 
-      <div v-else-if="emptyState" class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-center">
+      <div v-else-if="emptyState" class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
         <span class="grid size-9 place-items-center rounded-full bg-muted text-muted-foreground">
           <PhUsers class="size-4" aria-hidden="true" />
         </span>
-        <div class="grid gap-0.5">
+        <div class="grid gap-tight">
           <p class="text-sm font-medium text-foreground">{{ emptyState.title }}</p>
           <p class="text-xs text-muted-foreground">{{ emptyState.desc }}</p>
         </div>
       </div>
 
-      <div v-else-if="loading && !players.length" role="status" aria-label="正在查询玩家" class="grid gap-2.5">
-        <div v-for="i in 3" :key="i" class="flex items-center justify-between gap-3 rounded-lg border border-border/75 bg-muted/20 px-3 py-2.5">
-          <div class="grid gap-1.5">
+      <div v-else-if="loading && !players.length" role="status" aria-label="正在查询玩家" class="grid gap-group">
+        <div v-for="i in 3" :key="i" class="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-related">
+          <div class="grid gap-tight">
             <Skeleton class="h-3.5 w-32" />
             <Skeleton class="h-3 w-44" />
           </div>
-          <div class="flex gap-1.5">
+          <div class="flex gap-tight">
             <Skeleton class="size-7 rounded-md" />
             <Skeleton class="size-7 rounded-md" />
           </div>
@@ -220,25 +220,25 @@ function preventWhileBusy(event) {
 
       <template v-else>
         <p v-if="loadError" role="alert" class="mb-2 break-words text-sm text-destructive">{{ loadError }}</p>
-        <div v-if="Object.keys(errors).length" role="status" class="mb-2 grid gap-1 break-words text-sm text-amber-700 dark:text-amber-400">
+        <div v-if="Object.keys(errors).length" role="status" class="mb-2 grid gap-1 break-words text-sm text-warning">
           <p v-for="(message, shard) in errors" :key="shard">{{ labelOf(shard) }}：{{ message }}</p>
         </div>
         <p v-if="actionError && !teleportOpen" role="alert" class="mb-2 break-words text-sm text-destructive">{{ actionError }}</p>
 
-        <div v-if="players.length" class="max-h-96 flex-1 divide-y divide-border overflow-y-auto overscroll-contain pr-0.5">
+        <div v-if="players.length" class="max-h-96 flex-1 divide-y divide-border overflow-y-auto overscroll-contain pr-tight">
           <article
             v-for="player in players" :key="`${player.shard}:${player.userid}`"
             :aria-label="`${player.name || player.userid} ${player.userid} ${labelOf(player.shard)}`"
-            class="flex min-w-0 flex-wrap items-center justify-between gap-2.5 py-2.5 first:pt-0 last:pb-0"
+            class="flex min-w-0 flex-wrap items-center justify-between gap-group py-related first:pt-0 last:pb-0"
           >
             <div class="min-w-0 flex-1 basis-44">
-              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-tight text-sm">
                 <strong class="break-all font-medium">{{ player.name || player.userid }}</strong>
                 <span class="break-all font-mono text-xs text-muted-foreground">{{ player.userid }}</span>
-                <span v-if="player.admin" class="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">管理员</span>
+                <span v-if="player.admin" class="rounded-sm bg-primary/10 px-related py-tight text-xs font-medium text-primary">管理员</span>
                 <span v-else-if="player.adminSaved" class="text-xs text-muted-foreground">管理员待重启生效</span>
               </div>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+              <p class="mt-tight flex flex-wrap items-center gap-x-2 gap-y-tight text-xs text-muted-foreground tabular-nums">
                 <span>{{ labelOf(player.shard) }}</span>
                 <span>{{ CHARACTERS[player.prefab] || player.prefab || '选角中' }}</span>
                 <span>{{ player.days == null ? '天数未知' : player.days + ' 天' }}</span>
@@ -259,7 +259,7 @@ function preventWhileBusy(event) {
 
     <DialogRoot v-model:open="teleportOpen">
       <DialogPortal>
-        <DialogOverlay class="fixed inset-0 z-50 bg-black/20" />
+        <DialogOverlay class="fixed inset-0 z-50 bg-black/10" />
         <DialogContent
           class="fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border bg-popover p-6 text-popover-foreground shadow-lg"
           @escape-key-down="preventWhileBusy" @interact-outside="preventWhileBusy"

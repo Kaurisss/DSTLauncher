@@ -121,25 +121,25 @@ onMounted(async () => {
     <template v-else-if="!system.loaded && !server && !system.installed && !system.error && !system.canceled">
       <div role="status" aria-label="正在读取服务器安装信息" class="flex flex-col gap-4">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex h-5 items-center"><Skeleton class="h-4 w-36 rounded" /></div>
+          <div class="flex h-5 items-center"><Skeleton class="h-4 w-36 rounded-sm" /></div>
           <Skeleton class="h-5 w-11 rounded-full" />
         </div>
         <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <span class="text-muted-foreground">来源</span>
-          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-64 max-w-full rounded" /></div>
+          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-64 max-w-full rounded-sm" /></div>
           <span class="text-muted-foreground">游戏版本</span>
-          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-20 rounded" /></div>
+          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-20 rounded-sm" /></div>
         </div>
-        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-80 max-w-full rounded" /></div>
-        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-96 max-w-full rounded" /></div>
+        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-80 max-w-full rounded-sm" /></div>
+        <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-96 max-w-full rounded-sm" /></div>
         <Separator />
         <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 text-sm">
           <span class="text-muted-foreground">模组目录</span>
-          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-72 max-w-full rounded" /></div>
+          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-72 max-w-full rounded-sm" /></div>
         </div>
-        <div class="flex h-5 items-center gap-1.5">
-          <Skeleton class="size-3.5 rounded" />
-          <Skeleton class="h-3.5 w-28 rounded" />
+        <div class="flex h-5 items-center gap-tight">
+          <Skeleton class="size-3.5 rounded-sm" />
+          <Skeleton class="h-3.5 w-28 rounded-sm" />
         </div>
       </div>
     </template>
@@ -205,10 +205,10 @@ onMounted(async () => {
       <Separator />
       <dl v-if="server.ugcDir" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 text-sm">
         <dt class="text-muted-foreground">模组目录</dt>
-        <dd class="break-all font-mono text-xs leading-5">{{ server.ugcDir }}</dd>
+        <dd class="break-all font-mono text-xs leading-normal">{{ server.ugcDir }}</dd>
       </dl>
       <Collapsible>
-        <CollapsibleTrigger class="group flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground">
+        <CollapsibleTrigger class="group flex cursor-pointer items-center gap-tight text-sm font-medium text-foreground">
           <PhCaretRight class="size-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" aria-hidden="true" />
           <span>更改服务器文件位置</span>
         </CollapsibleTrigger>

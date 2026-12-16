@@ -72,16 +72,16 @@ function preventWhileBusy(event) {
         </DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="submit">
-        <div v-if="quickSteps.length" class="grid gap-1.5">
+        <div v-if="quickSteps.length" class="grid gap-tight">
           <span class="text-xs font-medium text-muted-foreground">快捷档位</span>
-          <div class="flex flex-wrap gap-1.5">
+          <div class="flex flex-wrap gap-tight">
             <Button
               v-for="step in quickSteps"
               :key="step"
               type="button"
               size="sm"
               :variant="Number(count) === step ? 'default' : 'outline'"
-              class="h-7 px-2.5 text-xs tabular-nums"
+              class="h-7 px-related text-xs tabular-nums"
               :disabled="rooms.rollingBack"
               @click="count = step"
             >

@@ -124,10 +124,10 @@ function exportSave(name) {
       </template>
     </UiToolbar>
 
-    <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-[var(--panel-padding)]" tabindex="0" role="region" aria-label="备份列表">
+    <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="备份列表">
       <p v-if="remoteError" role="alert" class="mb-3 text-sm text-destructive">{{ remoteError }}</p>
       <div v-if="!rooms.loaded || (loading && !items.length)" role="status" aria-label="加载中" class="min-w-0 overflow-hidden rounded-md border">
-        <div class="flex items-center justify-between gap-4 border-b bg-muted/40 px-4 py-3">
+        <div class="flex items-center justify-between gap-4 border-b bg-muted/60 px-4 py-3">
           <Skeleton class="h-3.5 w-12" />
           <Skeleton class="h-3.5 w-12" />
           <Skeleton class="h-3.5 w-12" />

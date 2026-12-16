@@ -154,7 +154,7 @@ async function runQuick(action) {
       </AlertDescription>
     </Alert>
 
-    <Alert v-if="rooms.current?.needToken" class="border-amber-500/40 bg-amber-500/5">
+    <Alert v-if="rooms.current?.needToken" class="border-warning/30 bg-warning-soft">
       <AlertTitle>当前房间缺少 Klei 服务器令牌</AlertTitle>
       <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
         <span>在线模式开服需要配置 <code>cluster_token.txt</code> 令牌，局域网或离线模式可在房间设置中关闭在线校验。</span>
@@ -208,15 +208,15 @@ async function runQuick(action) {
         </template>
         <div class="flex min-h-0 flex-1 flex-col justify-between gap-3">
           <ShardList />
-          <div v-if="initialLoading" role="status" aria-label="正在加载快捷运维" class="grid gap-2 border-t border-border/75 pt-3">
-            <span class="text-[11.5px] font-medium text-muted-foreground">快捷运维</span>
-            <div class="flex flex-wrap items-center gap-1.5">
+          <div v-if="initialLoading" role="status" aria-label="正在加载快捷运维" class="grid gap-2 border-t border-border pt-3">
+            <span class="text-2xs font-medium text-muted-foreground">快捷运维</span>
+            <div class="flex flex-wrap items-center gap-tight">
               <Skeleton v-for="w in ['w-[84px]', 'w-[84px]', 'w-[60px]', 'w-[84px]', 'w-[84px]', 'w-[84px]']" :key="w" :class="['h-7 rounded-md', w]" />
             </div>
           </div>
-          <div v-else-if="rooms.current" role="group" aria-label="快捷运维" class="grid gap-2 border-t border-border/75 pt-3">
-            <span class="text-[11.5px] font-medium text-muted-foreground">快捷运维</span>
-            <div class="flex flex-wrap items-center gap-1.5">
+          <div v-else-if="rooms.current" role="group" aria-label="快捷运维" class="grid gap-2 border-t border-border pt-3">
+            <span class="text-2xs font-medium text-muted-foreground">快捷运维</span>
+            <div class="flex flex-wrap items-center gap-tight">
               <IconAction
                 variant="outline"
                 show-label

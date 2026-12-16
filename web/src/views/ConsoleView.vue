@@ -52,8 +52,8 @@ const activeStateText = computed(() => (
 ));
 const activeBadgeClass = computed(() => {
   const st = activeStatus.value.state;
-  if (st === 'running') return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
-  if (st === 'starting' || st === 'stopping') return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+  if (st === 'running') return 'border-success/30 bg-success-soft text-success';
+  if (st === 'starting' || st === 'stopping') return 'border-warning/30 bg-warning-soft text-warning';
   if (st === 'crashed' || st === 'failed') return 'border-destructive/30 bg-destructive/10 text-destructive';
   return '';
 });
@@ -86,13 +86,13 @@ async function copyLogs() {
 <template>
   <UiCard flush fill role="region" aria-label="实时控制台" class="min-w-0">
     <div v-if="!rooms.loaded && !rooms.current" role="status" aria-label="正在加载控制台" class="flex min-h-0 flex-1 flex-col">
-      <div class="flex items-center justify-between gap-2 border-b border-border/75 bg-muted/30 px-3 py-2">
+      <div class="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
         <div class="flex items-center gap-2">
           <Skeleton class="h-7 w-24 rounded-md" />
           <Skeleton class="h-7 w-24 rounded-md" />
           <Skeleton class="h-5 w-12 rounded-full" />
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-tight">
           <Skeleton class="h-7 w-16 rounded-md" />
           <Skeleton class="h-7 w-20 rounded-md" />
         </div>
@@ -103,10 +103,10 @@ async function copyLogs() {
       </div>
       <div class="flex-1 p-4">
         <div class="grid gap-2">
-          <Skeleton v-for="w in ['w-3/4', 'w-2/3', 'w-4/5', 'w-1/2', 'w-3/5']" :key="w" :class="['h-3.5 rounded', w]" />
+          <Skeleton v-for="w in ['w-3/4', 'w-2/3', 'w-4/5', 'w-1/2', 'w-3/5']" :key="w" :class="['h-3.5 rounded-sm', w]" />
         </div>
       </div>
-      <div class="flex items-center gap-2 border-t border-border/75 px-3 py-2.5">
+      <div class="flex items-center gap-2 border-t border-border px-3 py-related">
         <Skeleton class="h-8 w-20 rounded-md" />
         <Skeleton class="h-8 flex-1 rounded-md" />
         <Skeleton class="h-8 w-16 rounded-md" />
@@ -122,7 +122,7 @@ async function copyLogs() {
 
     <TabsRoot v-else v-model="active" class="flex min-h-0 min-w-0 flex-1 flex-col">
       <!-- 顶部主控制栏：分片标签 + 轻控启停 + 日志操作 -->
-      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/75 bg-muted/30 px-3 py-2">
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <TabsList aria-label="日志分片" class="log-tabs">
             <TabsTrigger v-for="shard in rooms.shards" :key="shard" :value="shard" class="log-tab">
@@ -132,12 +132,12 @@ async function copyLogs() {
               <span class="sr-only">{{ channels[shard]?.connected ? '已连接' : '重连中' }}</span>
             </TabsTrigger>
           </TabsList>
-          <Badge variant="secondary" :class="['h-5 px-2 text-[11px] font-medium', activeBadgeClass]">
+          <Badge variant="secondary" :class="['h-5 px-2 text-2xs font-medium', activeBadgeClass]">
             {{ activeStateText }}
           </Badge>
         </div>
 
-        <div class="ml-auto flex flex-wrap items-center gap-1.5">
+        <div class="ml-auto flex flex-wrap items-center gap-tight">
           <template v-if="activeLive">
             <IconAction variant="outline" show-label="md" icon="restart" label="重启此分片" text="重启" :disabled="rooms.starting || system.installing" @click="proc.restart(active)" />
             <IconAction variant="destructive" show-label="md" icon="stop" label="停止此分片" text="停止" :disabled="rooms.starting" @click="proc.stop(active)" />
@@ -153,17 +153,17 @@ async function copyLogs() {
             @click="proc.start(active)"
           />
 
-          <Separator orientation="vertical" class="mx-0.5 hidden h-4 sm:block" />
+          <Separator orientation="vertical" class="mx-tight hidden h-4 sm:block" />
 
           <Button
             type="button"
             variant="outline"
             size="sm"
-            class="h-7 gap-1.5 ps-2 pe-2.5 text-xs"
+            class="h-7 gap-tight ps-2 pe-related text-xs"
             :disabled="!lineCounts.visible"
             @click="copyLogs"
           >
-            <component :is="copied ? PhCheck : PhCopy" :class="['size-3.5', copied && 'text-emerald-600 dark:text-emerald-400']" aria-hidden="true" />
+            <component :is="copied ? PhCheck : PhCopy" :class="['size-3.5', copied && 'text-success']" aria-hidden="true" />
             <span class="hidden sm:inline">{{ copied ? '已复制' : '复制日志' }}</span>
           </Button>
           <IconAction variant="ghost" show-label="sm" icon="clean" label="清屏" @click="clear(active)" />
@@ -184,14 +184,14 @@ async function copyLogs() {
             v-if="filterText"
             type="button"
             aria-label="清除日志筛选"
-            class="absolute end-1.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+            class="absolute end-1.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
             @click="filterText = ''"
           >
             <PhX class="size-3" aria-hidden="true" />
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-group">
           <div class="seg" role="group" aria-label="日志级别筛选">
             <button
               type="button"

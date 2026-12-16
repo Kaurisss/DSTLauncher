@@ -24,13 +24,13 @@ onUpdated(syncScrollShadow);
 
 <template>
   <Card ref="card" :class="cn('min-h-0 gap-0 py-0', fill ? 'flex-1 overflow-hidden' : 'overflow-visible')" @scroll.capture="syncScrollShadow">
-    <CardHeader v-if="$slots.title || $slots.actions" class="flex flex-row flex-wrap items-center justify-between gap-3 bg-card p-[var(--panel-padding)]">
-      <div v-if="$slots.title || $slots.hint" class="flex min-w-0 flex-col gap-0.5">
+    <CardHeader v-if="$slots.title || $slots.actions" class="flex flex-row flex-wrap items-center justify-between gap-group bg-card p-panel">
+      <div v-if="$slots.title || $slots.hint" class="flex min-w-0 flex-col gap-tight">
         <CardTitle v-if="$slots.title" role="heading" aria-level="2" class="text-sm font-semibold"><slot name="title" /></CardTitle>
         <CardDescription v-if="$slots.hint"><slot name="hint" /></CardDescription>
       </div>
-      <div v-if="$slots.actions" class="ml-auto flex flex-wrap items-center gap-2"><slot name="actions" /></div>
+      <div v-if="$slots.actions" class="ml-auto flex flex-wrap items-center gap-related"><slot name="actions" /></div>
     </CardHeader>
-    <CardContent :class="cn('min-h-0 flex-1', fill && 'flex flex-col overflow-hidden', flush ? 'p-0' : 'px-[var(--panel-padding)] pt-0 pb-[var(--panel-padding)]')"><slot /></CardContent>
+    <CardContent :class="cn('min-h-0 flex-1', fill && 'flex flex-col overflow-hidden', flush ? 'p-0' : 'px-panel pt-0 pb-panel')"><slot /></CardContent>
   </Card>
 </template>

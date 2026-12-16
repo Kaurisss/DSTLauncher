@@ -52,7 +52,7 @@ const columns = [
     id: 'room', header: '房间',
     accessorFn: item => item.roomExists ? item.roomName : '房间已删除',
     cell: ({ row, getValue }) => h('span', {
-      class: row.original.roomExists ? '' : 'text-amber-700 dark:text-amber-400',
+      class: row.original.roomExists ? '' : 'text-warning',
     }, getValue()),
   },
   { id: 'shards', header: '分片', accessorFn: item => item.hasSave ? shardNames(item) : '未生成世界' },
@@ -162,7 +162,7 @@ async function remove(item) {
       </template>
     </UiToolbar>
 
-    <div data-slot="page-scroll" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-[var(--panel-padding)]" tabindex="0" role="region" aria-label="存档列表">
+    <div data-slot="page-scroll" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="存档列表">
       <div class="grid min-w-0 gap-4">
         <div class="min-w-0 overflow-hidden rounded-md border" :aria-busy="loading">
           <Table class="min-w-[760px]">

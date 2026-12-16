@@ -59,13 +59,13 @@ const autoRefresh = useTimeoutFn(() => load(generation), 5000, { immediate: fals
 const shards = computed(() => rooms.current?.shards || []);
 const labels = { all: '全部类型', chat: '聊天', whisper: '私聊', join: '进入', leave: '离开', death: '死亡', resurrect: '复活', announcement: '公告' };
 const eventClasses = {
-  chat: 'border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300',
-  whisper: 'border-sky-500/20 bg-sky-500/10 text-sky-800 dark:text-sky-300',
-  join: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+  chat: 'border-warning/30 bg-warning-soft text-warning',
+  whisper: 'border-info/30 bg-info-soft text-info',
+  join: 'border-success/30 bg-success-soft text-success',
   leave: 'bg-muted text-muted-foreground',
-  death: 'border-red-500/20 bg-red-500/10 text-red-800 dark:text-red-300',
-  resurrect: 'border-teal-500/20 bg-teal-500/10 text-teal-800 dark:text-teal-300',
-  announcement: 'border-indigo-500/20 bg-indigo-500/10 text-indigo-800 dark:text-indigo-300',
+  death: 'border-destructive/30 bg-destructive-soft text-destructive',
+  resurrect: 'border-success/30 bg-success-soft text-success',
+  announcement: 'border-border bg-secondary text-foreground',
 };
 const entries = computed(() => result.value?.entries || []);
 const size = computed(() => Number(pageSize.value));
@@ -295,9 +295,9 @@ async function blockPlayer(entry) {
 
 <template>
   <UiCard flush fill role="region" :aria-label="activeSection === 'logs' ? '聊天与进出记录' : '管理员与准入名单'" class="min-w-0" :aria-busy="activeSection === 'logs' && loading">
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-[var(--panel-padding)] py-2">
+    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-panel py-2">
       <Tabs v-model="activeSection">
-        <TabsList aria-label="玩家管理标签" class="h-7 p-0.5">
+        <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
           <TabsTrigger
             v-for="item in sections"
             :key="item.key"
@@ -347,13 +347,13 @@ async function blockPlayer(entry) {
         </template>
       </UiToolbar>
 
-      <div data-slot="page-scroll" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-[var(--panel-padding)]" tabindex="0" role="region" aria-label="玩家日志列表">
+      <div data-slot="page-scroll" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="玩家日志列表">
         <p v-if="error" role="alert" class="break-words text-sm text-destructive">读取失败：{{ error }}</p>
         <div v-else-if="loading && !result" role="status" aria-label="加载中" class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
           <Table class="min-w-[820px] table-fixed">
-            <TableHeader class="bg-muted/50">
+            <TableHeader class="bg-muted/60">
               <TableRow>
-                <TableHead scope="col" class="w-10 px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-[4px]" /></div></TableHead>
+                <TableHead scope="col" class="w-10 px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableHead>
                 <TableHead scope="col" class="w-28">记录时间</TableHead>
                 <TableHead scope="col" class="w-56">玩家</TableHead>
                 <TableHead scope="col" class="w-44">网络标识</TableHead>
@@ -364,25 +364,25 @@ async function blockPlayer(entry) {
             </TableHeader>
             <TableBody>
               <TableRow v-for="i in initialSkeletonRows" :key="i">
-                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-[4px]" /></div></TableCell>
-                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded" /><Skeleton class="h-3 w-14 rounded" /></div></TableCell>
+                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
+                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
                 <TableCell class="py-2">
                   <div class="flex min-h-[42px] items-center gap-2">
                     <Skeleton class="size-8 shrink-0 rounded-md" />
-                    <div class="grid flex-1 gap-0.5">
-                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded" /></div>
-                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded" /></div>
+                    <div class="grid flex-1 gap-tight">
+                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
+                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell class="py-2">
-                  <div class="grid gap-0.5">
-                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded" /></div>
-                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded" /></div>
+                  <div class="grid gap-tight">
+                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
+                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
                   </div>
                 </TableCell>
                 <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                <TableCell><Skeleton class="h-3.5 max-w-full rounded" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
                 <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
               </TableRow>
             </TableBody>
@@ -399,7 +399,7 @@ async function blockPlayer(entry) {
         <div v-else class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
           <Table class="min-w-[820px] table-fixed" role="region" aria-label="日志表格，可横向滚动" tabindex="0">
             <caption class="sr-only">游戏聊天记录</caption>
-            <TableHeader class="bg-muted/50">
+            <TableHeader class="bg-muted/60">
               <TableRow>
                 <TableHead scope="col" class="w-10 px-0">
                   <div class="flex items-center justify-center">
@@ -422,7 +422,7 @@ async function blockPlayer(entry) {
                   </div>
                 </TableCell>
                 <TableCell class="whitespace-normal py-2 font-mono text-xs text-muted-foreground tabular-nums">
-                  <time v-if="entry.recordedAt" :datetime="entry.recordedAt" class="log-timestamp inline-flex flex-col whitespace-nowrap leading-4">
+                  <time v-if="entry.recordedAt" :datetime="entry.recordedAt" class="log-timestamp inline-flex flex-col whitespace-nowrap leading-tight">
                     <span v-for="(part, index) in recordedTimeParts(entry.recordedAt)" :key="index">{{ part }}</span>
                   </time>
                   <span v-else>运行时长 {{ entry.time }}</span>
@@ -439,10 +439,10 @@ async function blockPlayer(entry) {
                       </TooltipTrigger>
                       <TooltipContent>{{ CHARACTERS[entry.prefab] || entry.prefab }}</TooltipContent>
                     </Tooltip>
-                    <div class="grid min-w-0 flex-1 gap-0.5">
+                    <div class="grid min-w-0 flex-1 gap-tight">
                       <span class="truncate font-medium">{{ entry.name || '—' }}</span>
                       <div v-if="entry.userid" class="flex min-w-0 items-center gap-1">
-                        <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{{ entry.userid }}</span>
+                        <span class="min-w-0 truncate font-mono text-2xs text-muted-foreground">{{ entry.userid }}</span>
                         <Tooltip>
                           <TooltipTrigger as-child>
                             <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Klei ID ${entry.userid}`" @click="copyId(entry.userid)">
@@ -456,18 +456,18 @@ async function blockPlayer(entry) {
                   </div>
                 </TableCell>
                 <TableCell class="py-2">
-                  <div v-if="entry.steamid || entry.ip" class="grid min-w-0 gap-0.5">
+                  <div v-if="entry.steamid || entry.ip" class="grid min-w-0 gap-tight">
                     <div v-if="entry.steamid" class="flex min-w-0 items-center gap-1">
-                      <a v-if="/^\d+$/.test(entry.steamid)" :href="`https://steamcommunity.com/profiles/${entry.steamid}`" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-[11px] text-emerald-700 underline underline-offset-2 dark:text-emerald-300 hover:text-foreground">{{ entry.steamid }}</a>
-                      <span v-else class="truncate font-mono text-[11px]">{{ entry.steamid }}</span>
+                      <a v-if="/^\d+$/.test(entry.steamid)" :href="`https://steamcommunity.com/profiles/${entry.steamid}`" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-2xs text-success underline underline-offset-2 hover:text-foreground">{{ entry.steamid }}</a>
+                      <span v-else class="truncate font-mono text-2xs">{{ entry.steamid }}</span>
                       <Button variant="ghost" size="icon-sm" class="size-5 shrink-0" :aria-label="`复制 Steam ID ${entry.steamid}`" @click="copyId(entry.steamid, 'Steam ID')"><PhCopy class="size-3" aria-hidden="true" /></Button>
                     </div>
-                    <span v-if="entry.ip" class="truncate font-mono text-[11px] text-muted-foreground">{{ entry.ip }}</span>
+                    <span v-if="entry.ip" class="truncate font-mono text-2xs text-muted-foreground">{{ entry.ip }}</span>
                   </div>
                   <span v-else class="text-muted-foreground">—</span>
                 </TableCell>
                 <TableCell><Badge variant="outline" :class="eventClasses[entry.kind]">{{ labels[entry.kind] || entry.kind }}</Badge></TableCell>
-                <TableCell class="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-5">{{ entry.message }}</TableCell>
+                <TableCell class="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-normal">{{ entry.message }}</TableCell>
                 <TableCell class="pr-4 text-right">
                   <IconAction
                     v-if="/^KU_[A-Za-z0-9_-]{1,32}$/.test(entry.userid || '')" variant="destructive" icon="ban"
@@ -478,25 +478,25 @@ async function blockPlayer(entry) {
                 </TableCell>
               </TableRow>
               <TableRow v-for="n in pendingSkeletonCount" :key="`stream-skeleton-${n}`" role="status" aria-label="继续加载日志">
-                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-[4px]" /></div></TableCell>
-                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded" /><Skeleton class="h-3 w-14 rounded" /></div></TableCell>
+                <TableCell class="px-0"><div class="flex items-center justify-center"><Skeleton class="size-4 rounded-sm" /></div></TableCell>
+                <TableCell class="py-2"><div class="inline-flex h-8 flex-col justify-center gap-1"><Skeleton class="h-3 w-[70px] rounded-sm" /><Skeleton class="h-3 w-14 rounded-sm" /></div></TableCell>
                 <TableCell class="py-2">
                   <div class="flex min-h-[42px] items-center gap-2">
                     <Skeleton class="size-8 shrink-0 rounded-md" />
-                    <div class="grid flex-1 gap-0.5">
-                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded" /></div>
-                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded" /></div>
+                    <div class="grid flex-1 gap-tight">
+                      <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-16 rounded-sm" /></div>
+                      <div class="flex h-5 items-center"><Skeleton class="h-3 w-24 rounded-sm" /></div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell class="py-2">
-                  <div class="grid gap-0.5">
-                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded" /></div>
-                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded" /></div>
+                  <div class="grid gap-tight">
+                    <div class="flex h-5 items-center"><Skeleton class="h-3 w-[124px] rounded-sm" /></div>
+                    <div class="flex h-4 items-center"><Skeleton class="h-3 w-16 rounded-sm" /></div>
                   </div>
                 </TableCell>
                 <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                <TableCell><Skeleton class="h-3.5 max-w-full rounded" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
                 <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
               </TableRow>
             </TableBody>
@@ -507,10 +507,10 @@ async function blockPlayer(entry) {
       <nav
         v-if="rooms.current"
         aria-label="日志分页"
-        class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-card px-[var(--panel-padding)] py-3 text-xs"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-card px-panel py-3 text-xs"
       >
         <p v-if="loading && !result" class="flex h-4 items-center">
-          <Skeleton class="h-3.5 w-28 rounded" />
+          <Skeleton class="h-3.5 w-28 rounded-sm" />
         </p>
         <p v-else-if="total > 0" class="text-muted-foreground tabular-nums">
           第 {{ start + 1 }}–{{ Math.min(start + size, total) }} 条，共 {{ total }} 条
@@ -537,7 +537,7 @@ async function blockPlayer(entry) {
     <div
       v-else
       data-slot="page-scroll"
-      class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-[var(--panel-padding)]"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel"
       tabindex="0"
       role="region"
       aria-label="管理员与准入名单"
@@ -562,7 +562,7 @@ async function blockPlayer(entry) {
 }
 
 .log-timestamp {
-  font-family: "Cascadia Code", Consolas, "Liberation Mono", monospace;
+  font-family: var(--font-mono);
   font-variant-ligatures: none;
 }
 </style>

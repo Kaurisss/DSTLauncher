@@ -73,18 +73,18 @@ function label(s) {
 }
 
 function dotClass(s) {
-  if (s.state === 'running') return 'bg-emerald-500';
-  if (s.state === 'starting' || s.state === 'stopping') return 'bg-amber-500';
+  if (s.state === 'running') return 'bg-success';
+  if (s.state === 'starting' || s.state === 'stopping') return 'bg-warning';
   if (s.state === 'crashed' || s.state === 'failed') return 'bg-destructive';
-  return 'bg-muted-foreground/35';
+  return 'bg-muted-foreground/50';
 }
 
 function badgeClass(s) {
   if (s.state === 'running') {
-    return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+    return 'border-success/30 bg-success-soft text-success';
   }
   if (s.state === 'starting' || s.state === 'stopping') {
-    return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+    return 'border-warning/30 bg-warning-soft text-warning';
   }
   if (s.state === 'crashed' || s.state === 'failed') {
     return 'border-destructive/30 bg-destructive/10 text-destructive';
@@ -149,20 +149,20 @@ async function refreshSnapshots(id, requestGeneration) {
     v-if="!rooms.loaded && !rooms.current"
     role="status"
     aria-label="正在加载分片列表"
-    class="shard-grid grid gap-2.5 sm:grid-cols-2"
+    class="shard-grid grid gap-group sm:grid-cols-2"
   >
     <div v-for="i in 4" :key="i" class="shard-row">
       <div class="shard-row-head">
         <div class="shard-main">
           <Skeleton class="size-2 rounded-full" />
-          <Skeleton class="h-4 w-10 rounded" />
+          <Skeleton class="h-4 w-10 rounded-sm" />
           <Skeleton class="h-5 w-12 rounded-full" />
         </div>
         <Skeleton class="h-7 w-[60px] rounded-md" />
       </div>
-      <div class="flex flex-col gap-1.5 pt-0.5">
-        <Skeleton class="h-3.5 w-28 rounded" />
-        <Skeleton class="h-3 w-36 rounded" />
+      <div class="flex flex-col gap-tight pt-tight">
+        <Skeleton class="h-3.5 w-28 rounded-sm" />
+        <Skeleton class="h-3 w-36 rounded-sm" />
       </div>
     </div>
   </section>
@@ -177,7 +177,7 @@ async function refreshSnapshots(id, requestGeneration) {
   <section
     v-else
     aria-label="分片状态"
-    :class="['shard-grid grid gap-2.5', rows.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1']"
+    :class="['shard-grid grid gap-group', rows.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1']"
   >
     <div v-for="s in rows" :key="s.shard" class="shard-row" :aria-label="label(s)">
       <div class="shard-row-head">
@@ -188,7 +188,7 @@ async function refreshSnapshots(id, requestGeneration) {
             <TooltipTrigger as-child>
               <Badge
                 variant="secondary"
-                :class="['h-5 shrink-0 px-1.5 text-[11px] font-medium', badgeClass(s)]"
+                :class="['h-5 shrink-0 px-related text-2xs font-medium', badgeClass(s)]"
                 :tabindex="meta(s) || isLive(s) ? 0 : undefined"
               >
                 {{ s.placeholder ? '未启动' : STATE_LABEL[s.state] || s.state }}
@@ -215,7 +215,7 @@ async function refreshSnapshots(id, requestGeneration) {
       <WorldState :snapshot="s.snapshot" :loading="loadingSnapshots" :error="snapshotError" />
       <div
         v-if="isLive(s)"
-        class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-border/60 pt-1.5 text-[11.5px] text-muted-foreground tabular-nums"
+        class="flex flex-wrap items-center gap-x-related gap-y-tight border-t border-border/60 pt-related text-2xs text-muted-foreground tabular-nums"
       >
         <span>CPU {{ cpuText(s) }}</span>
         <span>内存 {{ memText(s) }}</span>

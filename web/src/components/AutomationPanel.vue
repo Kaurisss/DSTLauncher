@@ -108,7 +108,7 @@ function date(value) {
           :key="idx"
           class="flex w-full flex-col gap-2"
         >
-          <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded', w]" /></div>
+          <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded-sm', w]" /></div>
           <div v-if="idx === 2" class="flex h-5 items-center"><Skeleton class="h-5 w-9 rounded-full" /></div>
           <Skeleton v-else class="h-8 w-full rounded-lg" />
         </div>
@@ -116,8 +116,8 @@ function date(value) {
       <div class="mt-4 grid gap-3 text-sm">
         <div v-for="i in 3" :key="i" class="grid gap-1 border-t pt-3">
           <div class="flex h-5 items-center justify-between gap-2">
-            <Skeleton class="h-3.5 w-16 rounded" />
-            <Skeleton class="h-3.5 w-24 rounded" />
+            <Skeleton class="h-3.5 w-16 rounded-sm" />
+            <Skeleton class="h-3.5 w-24 rounded-sm" />
           </div>
         </div>
       </div>

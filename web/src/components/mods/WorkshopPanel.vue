@@ -101,7 +101,7 @@ async function query(nextPage) {
         <div v-if="searching" role="status" aria-label="正在查询创意工坊" class="grid gap-3">
           <div v-for="i in 3" :key="i" class="flex items-center gap-3 rounded-lg border bg-background p-3">
             <Skeleton class="size-14 shrink-0 rounded-lg" />
-            <div class="grid min-w-0 flex-1 gap-1.5">
+            <div class="grid min-w-0 flex-1 gap-tight">
               <Skeleton class="h-4 w-44" />
               <Skeleton class="h-3.5 w-full max-w-sm" />
               <Skeleton class="h-3 w-28" />

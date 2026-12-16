@@ -104,10 +104,10 @@ async function saveApiKey() {
         v-for="item in sections"
         :key="item.key"
         type="button"
-        class="relative z-10 rounded-md px-2.5 py-2 text-left text-sm transition-colors"
+        class="relative z-10 rounded-md px-related py-2 text-left text-sm transition-colors"
         :class="section === item.key
           ? (navIndicator.ready.value ? 'font-medium text-foreground' : 'bg-muted font-medium text-foreground')
-          : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'"
+          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
         :aria-current="section === item.key ? 'page' : undefined"
         @click="section = item.key"
       >

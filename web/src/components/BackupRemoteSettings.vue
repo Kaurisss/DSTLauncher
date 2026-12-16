@@ -102,15 +102,15 @@ async function retry(item) {
     </form>
     <FieldGroup v-else-if="!error" role="status" aria-label="正在读取异地备份设置">
       <Field orientation="horizontal">
-        <div class="flex h-5 flex-auto items-center"><Skeleton class="h-3.5 w-24 rounded" /></div>
+        <div class="flex h-5 flex-auto items-center"><Skeleton class="h-3.5 w-24 rounded-sm" /></div>
         <Skeleton class="h-5 w-9 shrink-0 rounded-full" />
       </Field>
       <Field v-for="(w, idx) in ['w-16', 'w-28', 'w-28']" :key="idx">
-        <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded', w]" /></div>
+        <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded-sm', w]" /></div>
         <Skeleton class="h-8 w-full rounded-lg" />
       </Field>
       <div class="flex h-5 items-center">
-        <Skeleton class="h-3.5 w-3/4 max-w-lg rounded" />
+        <Skeleton class="h-3.5 w-3/4 max-w-lg rounded-sm" />
       </div>
     </FieldGroup>
     <section v-if="snapshot?.results?.length" class="mt-4 border-t pt-4" aria-label="最近备份同步">

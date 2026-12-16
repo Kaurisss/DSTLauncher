@@ -550,7 +550,7 @@ watch([() => rooms.current, shard], () => {
           <IconAction variant="outline" show-label="lg" icon="cloudCheck" :icon-class="checking ? 'animate-pulse motion-reduce:animate-none' : ''" :label="checking ? '检查中…' : '检查更新'" :disabled="!rooms.current || updating || checking || queueing" @click="checkUpdates" />
           <IconAction ref="addModButton" show-label="lg" icon="plus" label="添加模组" :disabled="!rooms.current" aria-haspopup="dialog" @click="workshopOpen = true" />
           <IconAction v-if="updating || output.length || updateError || pollError" ref="updateLogButton" variant="outline" show-label="lg" icon="fileCode" label="更新日志" aria-haspopup="dialog" :aria-expanded="updateOpen" @click="updateOpen = true" />
-          <Separator orientation="vertical" class="mx-0.5 h-4 self-center" />
+          <Separator orientation="vertical" class="mx-tight h-4 self-center" />
           <Tooltip>
             <TooltipTrigger as="span" :as-child="!(loading || !rooms.current)" class="inline-flex" :tabindex="loading || !rooms.current ? 0 : undefined">
               <Button variant="ghost" size="icon-sm" class="text-muted-foreground" :disabled="loading || !rooms.current" aria-label="刷新" @click="load"><Icon name="refresh" size="16" /></Button>
@@ -560,7 +560,7 @@ watch([() => rooms.current, shard], () => {
         </div>
       </div>
 
-      <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-[var(--panel-padding)]" tabindex="0" role="region" aria-label="模组列表" :aria-busy="loading">
+      <div data-slot="page-scroll" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-panel" tabindex="0" role="region" aria-label="模组列表" :aria-busy="loading">
         <Empty v-if="rooms.loaded && !rooms.current">
           <EmptyDescription>请先在「房间管理」页新建一个房间</EmptyDescription>
           <EmptyContent>
@@ -571,12 +571,12 @@ watch([() => rooms.current, shard], () => {
 
         <template v-else>
           <span v-if="isInitialLoading || streaming" class="sr-only" role="status">{{ isInitialLoading ? '正在加载模组…' : '正在继续加载模组…' }}</span>
-          <div v-if="frozen" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm" role="status">
+          <div v-if="frozen" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm" role="status">
             <Icon name="info" size="16" />
             <span>服务器运行中，模组修改已冻结。</span>
-            <Button size="sm" variant="outline" class="ml-auto h-7 px-2.5 text-xs" @click="ui.select('overview')">前往概览</Button>
+            <Button size="sm" variant="outline" class="ml-auto h-7 px-related text-xs" @click="ui.select('overview')">前往概览</Button>
           </div>
-          <div v-else-if="missingCount" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+          <div v-else-if="missingCount" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
             <Icon name="download" size="16" />
             <span>{{ missingCount }} 个已启用模组未下载</span>
             <IconAction class="ml-auto" variant="outline" show-label icon="download" label="下载缺失" :disabled="queueing || updating" @click="enqueue(mods.filter(mod => mod.enabled && !mod.installed).map(mod => mod.id))" />
@@ -646,7 +646,7 @@ watch([() => rooms.current, shard], () => {
     />
 
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-50 bg-black/20" />
+      <DialogOverlay class="fixed inset-0 z-50 bg-black/10" />
       <DialogContent class="mod-update-dialog" @close-auto-focus.prevent="restoreUpdateFocus">
         <div class="flex flex-wrap items-center gap-2">
           <DialogTitle class="text-lg font-semibold">模组更新</DialogTitle>
@@ -675,17 +675,17 @@ watch([() => rooms.current, shard], () => {
 
 <style scoped>
 .mods-workspace { min-width: 0; container-type: inline-size; }
-.mods-toolbar { padding: var(--panel-padding); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--card); }
-.mods-toolbar-left { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
+.mods-toolbar { padding: var(--space-panel); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--card); }
+.mods-toolbar-left { display: flex; flex: 1; align-items: center; gap: var(--space-group); min-width: 0; }
 .mods-shard { width: 112px; min-width: 0; flex-shrink: 0; }
 .mods-search { position: relative; flex: 1; min-width: 0; max-width: 256px; }
 .mods-filters { flex-shrink: 0; border-radius: 9999px; }
-.mods-filters .seg-btn { flex-shrink: 0; padding: 4px 8px; border-radius: 9999px; white-space: nowrap; font-size: 12px; }
-.mods-toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; margin-left: auto; }
+.mods-filters .seg-btn { flex-shrink: 0; padding: var(--space-tight) var(--space-related); border-radius: 9999px; white-space: nowrap; font-size: 12px; }
+.mods-toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-related); margin-left: auto; }
 @container (max-width: 640px) {
-  .mods-toolbar-left { gap: 8px; }
+  .mods-toolbar-left { gap: var(--space-related); }
   .mods-shard { width: 96px; }
-  .mods-toolbar-actions { gap: 4px; }
+  .mods-toolbar-actions { gap: var(--space-tight); }
 }
 .mod-update-dialog {
   position: fixed;
@@ -695,17 +695,17 @@ watch([() => rooms.current, shard], () => {
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-panel);
   width: min(880px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
-  padding: 20px;
+  padding: var(--space-panel);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--elevation-lg);
 }
 .mod-terminal { min-height: 160px; height: min(50dvh, 420px); max-height: 55dvh; overscroll-behavior: contain; }
 .mod-terminal:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
