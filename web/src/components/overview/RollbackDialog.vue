@@ -58,7 +58,7 @@ function preventWhileBusy(event) {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child>
-      <IconAction variant="outline" :show-label="showLabel" icon="rollback" :label="rooms.rollingBack ? '正在请求回档…' : remaining > 0 ? `回档中（${remaining}秒）` : '回档'" :disabled="!rooms.current || rooms.rollingBack || remaining > 0" />
+      <IconAction variant="outline" :show-label="showLabel" icon="rollback" label-class="tabular-nums" :label="rooms.rollingBack ? '正在请求回档…' : remaining > 0 ? `回档中（${remaining}秒）` : '回档'" :reserve-labels="['回档', '正在请求回档…', '回档中（99秒）']" :disabled="!rooms.current || rooms.rollingBack || remaining > 0" />
     </DialogTrigger>
     <DialogContent
       class="sm:max-w-md overflow-y-auto overscroll-contain"
@@ -95,13 +95,18 @@ function preventWhileBusy(event) {
           <FieldDescription class="text-xs">1 表示回到最新存档之前的一个存档点。存档点通常每天产生，手动保存也会产生存档点。</FieldDescription>
         </Field>
         <p class="text-sm text-destructive">当前未保存进度及目标之后的存档点将被丢弃。建议先到备份页保留一份整房间备份。</p>
-        <p v-if="unavailable" role="status" class="text-sm text-muted-foreground">{{ unavailable }}</p>
-        <p v-else-if="!valid" role="alert" class="text-sm text-destructive">请输入 1–{{ maxCount }} 之间的整数；实际可回退数量由游戏中保留的存档决定。</p>
+        <p
+          :role="unavailable ? 'status' : !valid ? 'alert' : undefined"
+          class="min-h-10 text-sm leading-5"
+          :class="unavailable ? 'text-muted-foreground' : 'text-destructive'"
+        >
+          {{ unavailable || (!valid ? `请输入 1–${maxCount} 之间的整数；实际可回退数量由游戏中保留的存档决定。` : '') }}
+        </p>
         <DialogFooter>
           <DialogClose as-child>
             <IconAction type="button" variant="outline" show-label icon="x" label="取消" :disabled="rooms.rollingBack" />
           </DialogClose>
-          <IconAction type="submit" variant="destructive" show-label icon="rollback" :label="rooms.rollingBack ? '正在请求回档…' : `确认回档 ${valid ? count : ''} 次`" :disabled="!valid || !!unavailable || rooms.rollingBack || remaining > 0" />
+          <IconAction type="submit" variant="destructive" show-label icon="rollback" label-class="tabular-nums" :label="rooms.rollingBack ? '正在请求回档…' : `确认回档 ${valid ? count : ''} 次`" :reserve-labels="['正在请求回档…', '确认回档 99 次']" :disabled="!valid || !!unavailable || rooms.rollingBack || remaining > 0" />
         </DialogFooter>
       </form>
     </DialogContent>

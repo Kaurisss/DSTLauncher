@@ -126,11 +126,11 @@ async function save() {
 
 <template>
   <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="save">
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6" style="scrollbar-gutter: stable">
       <div v-if="loading" role="status" aria-label="加载中" class="grid gap-3">
         <div v-for="i in 5" :key="i" class="opt mb-0">
           <Skeleton class="ml-auto h-4 w-28 max-w-full" />
-          <Skeleton class="h-9 w-full" />
+          <Skeleton class="h-8 w-full" />
         </div>
       </div>
 
@@ -199,10 +199,10 @@ async function save() {
         </div>
       </template>
     </div>
-    <div v-if="!loading && !loadError && hasOptions" class="flex shrink-0 items-center justify-end gap-2 border-t bg-background p-4">
-      <span v-if="dirty" role="status" class="mr-auto text-sm text-warning">未保存</span>
-      <IconAction type="button" variant="ghost" show-label icon="undo" label="撤销修改" :disabled="!dirty || saving || disabled" @click="reset" />
-      <IconAction type="submit" show-label icon="save" :label="saving ? '保存中…' : '保存配置'" :disabled="saving || disabled" />
+    <div v-if="!loadError && (loading || hasOptions)" class="flex shrink-0 items-center justify-end gap-2 border-t bg-background p-4">
+      <span v-if="!loading && dirty" role="status" class="mr-auto text-sm text-warning">未保存</span>
+      <IconAction type="button" variant="ghost" show-label icon="undo" label="撤销修改" :disabled="loading || !dirty || saving || disabled" @click="reset" />
+      <IconAction type="submit" show-label icon="save" :label="saving ? '保存中…' : '保存配置'" :reserve-labels="['保存配置', '保存中…']" :disabled="loading || saving || disabled" />
     </div>
   </form>
 </template>

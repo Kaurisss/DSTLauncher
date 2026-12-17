@@ -66,7 +66,7 @@ function date(value) {
   <UiCard>
     <template #title>自动维护</template>
     <template #actions>
-      <IconAction v-if="draft" type="submit" form="automation-plan-form" show-label icon="save" :label="saving ? '保存中…' : '保存计划'" :disabled="saving || !!snapshot?.running" />
+      <IconAction v-if="draft" type="submit" form="automation-plan-form" show-label icon="save" :label="saving ? '保存中…' : '保存计划'" :reserve-labels="['保存计划', '保存中…']" :disabled="saving || !!snapshot?.running" />
       <Skeleton v-else-if="!error" class="h-7 w-[86px] rounded-lg" />
     </template>
     <p v-if="error" role="alert" class="mb-4 text-sm text-destructive">{{ error }}</p>
@@ -82,7 +82,7 @@ function date(value) {
         </Field>
         <Field>
           <FieldLabel for="auto-restart-enabled">每日重启（{{ snapshot?.timezone || '宿主机时间' }}）</FieldLabel>
-          <div class="flex items-center gap-3">
+          <div class="flex min-h-8 items-center gap-3">
             <Switch id="auto-restart-enabled" :model-value="!!draft.restartAt" @update:model-value="draft.restartAt = $event ? '04:00' : ''" />
             <Input v-if="draft.restartAt" v-model="draft.restartAt" aria-label="每日重启时间" type="time" required />
           </div>
@@ -109,7 +109,7 @@ function date(value) {
           class="flex w-full flex-col gap-2"
         >
           <div class="flex h-[19.25px] items-center"><Skeleton :class="['h-3.5 rounded-sm', w]" /></div>
-          <div v-if="idx === 2" class="flex h-5 items-center"><Skeleton class="h-5 w-9 rounded-full" /></div>
+          <div v-if="idx === 2" class="flex h-8 items-center"><Skeleton class="h-5 w-9 rounded-full" /></div>
           <Skeleton v-else class="h-8 w-full rounded-lg" />
         </div>
       </div>
@@ -125,7 +125,7 @@ function date(value) {
     <div v-if="snapshot" class="mt-4 grid gap-3 text-sm" aria-label="维护执行状态">
       <p v-if="snapshot.running" role="status">正在执行：{{ jobs[snapshot.running] }}</p>
       <div v-for="(label, key) in jobs" :key="key" class="grid gap-1 border-t pt-3">
-        <div class="flex flex-wrap justify-between gap-2"><span>{{ label }}</span><span>下次：{{ date(snapshot.jobs?.[key]?.next) }}</span></div>
+        <div class="flex flex-wrap justify-between gap-2"><span>{{ label }}</span><span class="tabular-nums">下次：{{ date(snapshot.jobs?.[key]?.next) }}</span></div>
         <p v-if="snapshot.jobs?.[key]?.result" class="break-words">{{ snapshot.jobs[key].result }}</p>
       </div>
     </div>

@@ -104,6 +104,7 @@ onMounted(async () => {
           show-label
           icon="stop"
           :label="system.canceling ? '正在取消…' : '取消安装'"
+          :reserve-labels="['取消安装', '正在取消…']"
           :disabled="system.canceling"
           @click="cancel"
         />
@@ -235,7 +236,7 @@ onMounted(async () => {
               <div v-for="candidate in server.candidates" :key="candidate.root" class="flex flex-wrap items-center gap-2">
                 <span class="min-w-0 flex-1 break-all text-sm">{{ candidate.root }}</span>
                 <Badge variant="secondary">{{ candidate.source }}</Badge>
-                <IconAction variant="outline" show-label icon="check" :label="candidate.root === server.root ? '使用中' : '使用'" :disabled="locked || candidate.root === server.root" @click="useCandidate(candidate.root)" />
+                <IconAction variant="outline" show-label icon="check" :label="candidate.root === server.root ? '使用中' : '使用'" :reserve-labels="['使用', '使用中']" :disabled="locked || candidate.root === server.root" @click="useCandidate(candidate.root)" />
               </div>
             </template>
             <div class="flex flex-wrap items-center gap-2">
@@ -246,6 +247,19 @@ onMounted(async () => {
           </div>
         </CollapsibleContent>
       </Collapsible>
+    </template>
+    <template v-else-if="system.loaded && !system.installing">
+      <Separator />
+      <div role="status" aria-label="正在读取服务器路径配置" class="flex flex-col gap-4">
+        <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 text-sm">
+          <span class="text-muted-foreground">模组目录</span>
+          <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-72 max-w-full rounded-sm" /></div>
+        </div>
+        <div class="flex h-5 items-center gap-tight">
+          <Skeleton class="size-3.5 rounded-sm" />
+          <Skeleton class="h-3.5 w-28 rounded-sm" />
+        </div>
+      </div>
     </template>
   </div>
 </template>

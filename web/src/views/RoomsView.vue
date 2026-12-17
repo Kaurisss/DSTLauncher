@@ -148,6 +148,7 @@ async function onRemove(id) {
             <RoomGrid
               :rooms="rooms.list"
               :current-id="rooms.currentId"
+              :loading="!rooms.loaded && !rooms.list.length"
               @select="onSelect"
               @edit="openEditor"
               @remove="onRemove"

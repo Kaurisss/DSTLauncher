@@ -20,6 +20,10 @@ defineProps({
   processLoading: { type: Boolean, default: false },
 });
 
+const CONTAINER_MEM_KEY = 'dst-has-container-mem';
+const expectContainer = ref((() => {
+  try { return localStorage.getItem(CONTAINER_MEM_KEY) === '1'; } catch { return false; }
+})());
 const snapshot = ref(null);
 const error = ref('');
 let disposed = false;
@@ -49,6 +53,9 @@ async function refresh() {
     if (disposed) return;
     snapshot.value = data;
     error.value = '';
+    const hasContainer = !!data?.containerMemory;
+    expectContainer.value = hasContainer;
+    try { localStorage.setItem(CONTAINER_MEM_KEY, hasContainer ? '1' : '0'); } catch {}
   } catch (err) {
     if (disposed) return;
     snapshot.value = null;
@@ -151,10 +158,12 @@ onUnmounted(() => {
         <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
           <div class="flex flex-wrap items-center justify-between gap-x-group gap-y-tight">
             <span class="text-2xs font-medium text-muted-foreground">当前房间进程占用</span>
-            <Skeleton v-if="processLoading" class="h-4 w-20 rounded-sm" />
-            <div v-else class="flex items-baseline gap-related tabular-nums">
-              <span class="text-sm font-semibold text-foreground">{{ processValue }}</span>
-              <span class="text-xs text-muted-foreground">{{ processSub }}</span>
+            <div class="flex min-h-5 min-w-[10rem] items-baseline justify-end gap-related tabular-nums">
+              <Skeleton v-if="processLoading" class="h-4 w-28 rounded-sm" />
+              <template v-else>
+                <span class="text-sm font-semibold text-foreground">{{ processValue }}</span>
+                <span class="inline-block min-w-[9ch] text-right text-xs text-muted-foreground">{{ processSub }}</span>
+              </template>
             </div>
           </div>
           <Skeleton v-if="processLoading" class="mt-related h-1 w-full rounded-full" />
@@ -168,8 +177,16 @@ onUnmounted(() => {
 
         <!-- 可选：容器内存配额 -->
         <div
-          v-if="container"
-          class="host-container flex min-w-0 flex-wrap items-center gap-x-group gap-y-tight rounded-lg border border-border/60 bg-muted/30 px-group py-related text-xs text-muted-foreground"
+          v-if="loading && expectContainer"
+          aria-hidden="true"
+          class="flex min-h-9 min-w-0 items-center justify-between gap-group rounded-lg border border-border/60 bg-muted/30 px-group py-related"
+        >
+          <Skeleton class="h-3.5 w-44 rounded-sm" />
+          <Skeleton class="h-1 w-24 rounded-full" />
+        </div>
+        <div
+          v-else-if="container"
+          class="host-container flex min-h-9 min-w-0 flex-wrap items-center gap-x-group gap-y-tight rounded-lg border border-border/60 bg-muted/30 px-group py-related text-xs text-muted-foreground"
           :class="{ 'is-warn': containerLow }"
         >
           <span>容器内存配额</span>

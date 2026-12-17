@@ -769,8 +769,9 @@ onMounted(() => selectShard(rooms.shards[0]));
             </template>
           </template>
           <template v-else-if="isInitialLoading">
-            <Skeleton class="h-8 w-36 shrink-0 rounded-lg" aria-hidden="true" />
-            <Skeleton class="size-8 shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton v-if="width >= 900" class="h-5 w-14 shrink-0 rounded-md" aria-hidden="true" />
+            <Skeleton class="h-8 shrink-0 rounded-lg" :class="width >= 640 ? 'w-44' : 'w-24'" aria-hidden="true" />
+            <Skeleton class="shrink-0 rounded-lg" :class="width >= 820 ? 'h-5 w-24' : 'size-8'" aria-hidden="true" />
           </template>
         </template>
 
@@ -800,13 +801,21 @@ onMounted(() => selectShard(rooms.shards[0]));
             <IconAction variant="outline" :show-label="width >= 960" icon="undo" label="重置" :disabled="!canReset || frozen || loading || saving" @click="resetAll" />
             <Button size="sm" class="h-8 shrink-0 gap-related rounded-lg px-group text-xs" :disabled="!dirty || frozen || loading || saving" @click="save">
               <PhFloppyDisk class="size-3.5" aria-hidden="true" />
-              <span>{{ saving ? '保存中…' : '保存' }}</span>
-              <span v-if="changedCount > 0 && !saving" class="world-save-count tabular-nums">{{ changedCount }}</span>
+              <span class="button-labels">
+                <span>{{ saving ? '保存中…' : '保存' }}</span>
+                <span aria-hidden="true" data-hidden>保存中…</span>
+              </span>
+              <span
+                class="world-save-count tabular-nums"
+                :class="{ 'invisible': !(changedCount > 0 && !saving) }"
+                :aria-hidden="!(changedCount > 0 && !saving) || undefined"
+              >{{ changedCount > 0 ? changedCount : 0 }}</span>
             </Button>
           </template>
           <template v-else-if="isInitialLoading">
             <Skeleton class="size-8 shrink-0 rounded-lg" aria-hidden="true" />
-            <Skeleton class="h-8 w-16 shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton class="h-7 shrink-0 rounded-md" :class="width >= 960 ? 'w-[60px]' : 'w-7'" aria-hidden="true" />
+            <Skeleton class="h-8 w-[100px] shrink-0 rounded-lg" aria-hidden="true" />
           </template>
         </template>
       </UiToolbar>
@@ -832,7 +841,7 @@ onMounted(() => selectShard(rooms.shards[0]));
                     <Skeleton class="h-4 w-12 rounded-sm" />
                     <Skeleton class="mt-tight h-[2.5px] w-[84px] max-w-full rounded-full" />
                   </div>
-                  <Skeleton class="h-[29px] w-[53px] shrink-0 rounded-sm" />
+                  <Skeleton class="h-[29px] w-[85px] shrink-0 rounded-sm" />
                 </div>
               </div>
             </div>

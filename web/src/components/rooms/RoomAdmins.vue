@@ -29,6 +29,7 @@ const picked = ref('');
 const file = ref('');
 const needRestart = ref(false);
 const loading = ref(false);
+const loaded = ref(false);
 const loadError = ref('');
 const input = ref('');
 const busy = ref(false);
@@ -64,6 +65,7 @@ async function load() {
     seen.value = data.seen || {};
     file.value = data.file || '';
     needRestart.value = !!data.needRestart;
+    loaded.value = true;
   } catch (err) {
     if (req !== reqId || room.id !== props.room?.id) return;
     loadError.value = err.message;
@@ -75,6 +77,7 @@ async function load() {
 onMounted(load);
 watch(() => props.room?.id, () => {
   picked.value = '';
+  loaded.value = false;
   load();
 });
 
@@ -142,7 +145,7 @@ async function remove(id) {
 
       <Empty v-if="!room"><EmptyDescription>请先在「房间」页新建一个房间</EmptyDescription></Empty>
       <p v-else-if="loadError" role="alert" class="text-sm text-destructive">读取失败：{{ loadError }}</p>
-      <div v-else-if="loading" role="status" aria-label="读取管理员中" class="grid gap-2">
+      <div v-else-if="loading && !loaded" role="status" aria-label="读取管理员中" class="grid gap-2">
         <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
           <Skeleton class="size-8 shrink-0 rounded-md" />
           <div class="grid flex-1 gap-tight">

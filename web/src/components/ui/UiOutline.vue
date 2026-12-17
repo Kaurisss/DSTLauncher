@@ -39,7 +39,7 @@ function badgeClass(tone) {
     <div
       v-for="(w, idx) in skeletonWidths"
       :key="idx"
-      class="flex h-7 shrink-0 items-center gap-related px-related"
+      class="flex h-[30px] shrink-0 items-center gap-related px-related"
     >
       <Skeleton class="size-1.5 shrink-0 rounded-full" />
       <Skeleton class="h-3 rounded-sm" :class="w" />
@@ -83,6 +83,7 @@ function badgeClass(tone) {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: calc(var(--outline-top-offset, 0px) + var(--space-related)) 0 var(--space-panel) var(--space-panel);
 }
 
@@ -113,6 +114,7 @@ function badgeClass(tone) {
   color: var(--muted-foreground);
   font: inherit;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1;
   text-align: left;
   cursor: pointer;
@@ -131,7 +133,6 @@ function badgeClass(tone) {
 
 .ui-outline-link[data-active] {
   color: var(--foreground);
-  font-weight: 600;
 }
 
 .ui-outline-link[data-active] .ui-outline-dot {

@@ -311,18 +311,18 @@ onMounted(() => {
       </div>
 
       <div class="overview-connect-box grid gap-related rounded-lg border border-border bg-muted/30 p-group">
-        <div class="flex items-center justify-between gap-related">
+        <div class="flex min-h-8 items-center justify-between gap-related">
           <div class="flex items-center gap-related">
             <span class="text-2xs font-medium text-muted-foreground">直连代码</span>
-            <Skeleton class="h-7 w-40 rounded-md" />
+            <Skeleton class="h-7 w-28 rounded-md" />
           </div>
           <Skeleton class="h-6 w-14 rounded-md" />
         </div>
-        <div class="flex min-w-0 items-center justify-between gap-related rounded-md border border-border bg-background px-group py-related">
+        <div class="flex min-w-0 items-center justify-between gap-tight rounded-md border border-border bg-background px-related py-related">
           <Skeleton class="h-4 w-52 rounded-sm" />
-          <div class="flex shrink-0 items-center gap-1">
+          <div class="flex shrink-0 items-center gap-tight">
             <Skeleton class="size-6 rounded-md" />
-            <Skeleton class="h-6 w-12 rounded-md" />
+            <Skeleton class="h-6 w-14 rounded-md" />
           </div>
         </div>
       </div>
@@ -362,8 +362,8 @@ onMounted(() => {
         <div class="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-muted/30 p-group">
           <span class="text-2xs font-medium text-muted-foreground">游戏版本</span>
           <template v-if="!system.loaded">
-            <div class="mt-tight flex h-[22.5px] items-center"><Skeleton class="h-4 w-16 rounded-sm" /></div>
-            <div class="mt-tight flex h-[16.5px] items-center"><Skeleton class="h-3 w-14 rounded-sm" /></div>
+            <div class="mt-tight flex h-5 items-center"><Skeleton class="h-4 w-16 rounded-sm" /></div>
+            <div class="mt-tight flex h-4 items-center"><Skeleton class="h-3 w-14 rounded-sm" /></div>
           </template>
           <template v-else>
             <div class="mt-tight truncate font-mono text-base font-semibold leading-tight tracking-tight tabular-nums">
@@ -378,7 +378,7 @@ onMounted(() => {
 
       <!-- 按分片切换的直连代码区 -->
       <div class="overview-connect-box grid gap-related rounded-lg border border-border bg-muted/30 p-group">
-        <div class="flex flex-wrap items-center justify-between gap-related">
+        <div class="flex min-h-8 flex-wrap items-center justify-between gap-related">
           <div class="flex min-w-0 flex-wrap items-center gap-related">
             <span class="text-2xs font-medium text-muted-foreground">直连代码</span>
             <Badge
@@ -476,7 +476,7 @@ onMounted(() => {
                   </div>
                 </div>
 
-                <p v-if="saveError" role="alert" class="text-sm text-destructive">{{ saveError }}</p>
+                <p :role="saveError ? 'alert' : undefined" class="min-h-5 text-sm leading-5 text-destructive">{{ saveError || '' }}</p>
                 <DialogFooter class="gap-2 sm:justify-between">
                   <Button
                     v-if="isAnyCustom"
@@ -493,7 +493,12 @@ onMounted(() => {
                     <DialogClose as-child>
                       <Button type="button" variant="outline" size="sm" :disabled="saving">取消</Button>
                     </DialogClose>
-                    <Button type="submit" size="sm" :disabled="saving">{{ saving ? '保存中…' : '保存' }}</Button>
+                    <Button type="submit" size="sm" :disabled="saving">
+                      <span class="button-labels">
+                        <span>{{ saving ? '保存中…' : '保存' }}</span>
+                        <span aria-hidden="true" data-hidden>保存中…</span>
+                      </span>
+                    </Button>
                   </div>
                 </DialogFooter>
               </form>
@@ -513,13 +518,14 @@ onMounted(() => {
           </span>
 
           <div class="flex shrink-0 items-center gap-tight">
-            <Tooltip v-if="room.password && connectCommand">
+            <Tooltip v-if="room.password">
               <TooltipTrigger as-child>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   class="size-6 rounded-md text-muted-foreground hover:text-foreground"
+                  :disabled="!connectCommand"
                   :aria-label="showPassword ? '隐藏直连密码' : '显示直连密码'"
                   @click="showPassword = !showPassword"
                 >
@@ -544,18 +550,22 @@ onMounted(() => {
               <TooltipContent>{{ ipInfo.source ? `外网 IP 来源：${ipInfo.source}（点击刷新）` : '重新探测外网 IP' }}</TooltipContent>
             </Tooltip>
 
-            <Tooltip v-if="connectCommand">
+            <Tooltip>
               <TooltipTrigger as-child>
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
                   class="h-6 gap-1 rounded-md px-2 text-2xs"
+                  :disabled="!connectCommand"
                   aria-label="复制直连代码"
                   @click="copyConnect"
                 >
                   <component :is="copied ? PhCheck : PhCopy" :class="['size-3', copied && 'text-success']" aria-hidden="true" />
-                  <span>{{ copied ? '已复制' : '复制' }}</span>
+                  <span class="button-labels">
+                    <span>{{ copied ? '已复制' : '复制' }}</span>
+                    <span aria-hidden="true" data-hidden>已复制</span>
+                  </span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>复制当前分片直连命令</TooltipContent>

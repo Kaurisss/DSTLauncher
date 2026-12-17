@@ -79,24 +79,28 @@ function onInput(value) {
           />
         </span>
       </div>
-      <div class="opt-step-controls" @keydown="onStepKeydown">
+      <div class="flex shrink-0 items-center gap-tight">
         <button
-          v-if="changed"
-          class="opt-row-revert"
+          class="opt-row-revert opt-row-revert-standalone"
+          :class="{ 'invisible pointer-events-none': !changed }"
           type="button"
-          :disabled="disabled"
+          :disabled="disabled || !changed"
+          :tabindex="changed ? 0 : -1"
+          :aria-hidden="!changed || undefined"
           :aria-label="label + ' 恢复默认'"
           title="恢复默认"
           @click="onInput(option.default)"
         >
           <PhArrowCounterClockwise aria-hidden="true" />
         </button>
-        <button type="button" class="opt-arrow" :disabled="disabled" :aria-label="label + ' 上一项'" @click="step(-1)">
-          <PhCaretLeft aria-hidden="true" />
-        </button>
-        <button type="button" class="opt-arrow" :disabled="disabled" :aria-label="label + ' 下一项'" @click="step(1)">
-          <PhCaretRight aria-hidden="true" />
-        </button>
+        <div class="opt-step-controls" @keydown="onStepKeydown">
+          <button type="button" class="opt-arrow" :disabled="disabled" :aria-label="label + ' 上一项'" @click="step(-1)">
+            <PhCaretLeft aria-hidden="true" />
+          </button>
+          <button type="button" class="opt-arrow" :disabled="disabled" :aria-label="label + ' 下一项'" @click="step(1)">
+            <PhCaretRight aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </template>
 
@@ -106,10 +110,12 @@ function onInput(value) {
         <Input :id="inputId" class="mono opt-row-input" :model-value="value" :disabled="disabled" autocomplete="off" placeholder="按游戏内的名称填写" @update:model-value="onInput" />
       </div>
       <button
-        v-if="changed"
         class="opt-row-revert opt-row-revert-standalone"
+        :class="{ 'invisible pointer-events-none': !changed }"
         type="button"
-        :disabled="disabled"
+        :disabled="disabled || !changed"
+        :tabindex="changed ? 0 : -1"
+        :aria-hidden="!changed || undefined"
         :aria-label="label + ' 恢复默认'"
         title="恢复默认"
         @click="onInput(option.default)"

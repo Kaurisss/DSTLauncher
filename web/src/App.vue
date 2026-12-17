@@ -4,7 +4,7 @@
 // 各视图自己负责加载「进入时」的数据；这里只管与时间相关的部分：
 // 状态轮询、房间列表刷新、日志 SSE 连接。
 
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, h, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useIntervalFn, useMediaQuery } from '@vueuse/core';
 
 import iconUrl from '@/assets/icon.png';
@@ -26,18 +26,36 @@ import { useRoomsStore } from '@/stores/rooms.js';
 import { useLogs } from '@/composables/useLogs.js';
 import { guard } from '@/lib/toast.js';
 
+const AsyncViewFallback = {
+  render() {
+    return h('div', {
+      role: 'status',
+      'aria-label': '正在加载页面',
+      class: 'flex min-h-[24rem] flex-1 flex-col rounded-xl border border-border/60 bg-card/60',
+    });
+  },
+};
+
+function asyncView(loader) {
+  return defineAsyncComponent({
+    loader,
+    loadingComponent: AsyncViewFallback,
+    delay: 0,
+  });
+}
+
 /** 标签 key -> 视图组件。加新页面时在这里登记一行。 */
 const VIEWS = {
   overview: OverviewView,
-  console: defineAsyncComponent(() => import('@/views/ConsoleView.vue')),
-  rooms: defineAsyncComponent(() => import('@/views/RoomsView.vue')),
-  world: defineAsyncComponent(() => import('@/views/WorldView.vue')),
-  mods: defineAsyncComponent(() => import('@/views/ModsView.vue')),
-  logs: defineAsyncComponent(() => import('@/views/PlayerLogsView.vue')),
-  backups: defineAsyncComponent(() => import('@/views/BackupsView.vue')),
-  saves: defineAsyncComponent(() => import('@/views/SavesView.vue')),
+  console: asyncView(() => import('@/views/ConsoleView.vue')),
+  rooms: asyncView(() => import('@/views/RoomsView.vue')),
+  world: asyncView(() => import('@/views/WorldView.vue')),
+  mods: asyncView(() => import('@/views/ModsView.vue')),
+  logs: asyncView(() => import('@/views/PlayerLogsView.vue')),
+  backups: asyncView(() => import('@/views/BackupsView.vue')),
+  saves: asyncView(() => import('@/views/SavesView.vue')),
 
-  settings: defineAsyncComponent(() => import('@/views/SettingsView.vue')),
+  settings: asyncView(() => import('@/views/SettingsView.vue')),
 };
 
 /** 兜底：万一 activeTab 与 VIEWS 不一致，也不会渲染出空白页。 */
@@ -140,17 +158,20 @@ watch(
 );
 
 onMounted(async () => {
-  auth.load().then(status => {
-    if (status?.username) loginUsername.value = status.username;
-    if (status?.retryAfter) startLoginCooldown(status.retryAfter);
-  });
-  // 首次加载会设置 currentId，从而触发上面的 watcher 完成状态刷新与日志连接
-  const { ok } = await guard(() => rooms.load());
+  const status = await auth.load();
   if (disposed) return;
+  if (status?.username) loginUsername.value = status.username;
+  if (status?.retryAfter) startLoginCooldown(status.retryAfter);
 
-  if (ok) {
-    // 表单枚举值失败不影响使用，不阻塞进入面板。
-    guard(() => rooms.loadMeta());
+  if (auth.authenticated) {
+    // 首次加载会设置 currentId，从而触发上面的 watcher 完成状态刷新与日志连接
+    const { ok } = await guard(() => rooms.load());
+    if (disposed) return;
+
+    if (ok) {
+      // 表单枚举值失败不影响使用，不阻塞进入面板。
+      guard(() => rooms.loadMeta());
+    }
   }
 
   resumeStatusPoll();
@@ -165,7 +186,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="!auth.authenticated" class="flex h-dvh items-center justify-center overflow-y-auto bg-sidebar p-4 text-sidebar-foreground">
+  <div v-if="!auth.checked" class="h-svh w-full bg-sidebar" aria-busy="true" />
+  <div v-else-if="!auth.authenticated" class="flex h-svh items-center justify-center overflow-y-auto bg-sidebar p-4 text-sidebar-foreground">
     <form class="grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm" @submit.prevent="submitLogin">
       <div class="flex items-center gap-3">
         <img :src="iconUrl" alt="DST" width="40" height="40" class="size-10 shrink-0 rounded-lg object-cover shadow-xs" />
@@ -190,15 +212,22 @@ onUnmounted(() => {
           autocomplete="current-password"
         />
       </div>
-      <p v-if="loginWait" role="status" class="text-xs text-destructive">登录失败次数过多，请 {{ loginWait }} 秒后再试</p>
-      <p v-else-if="loginError" role="alert" class="text-xs text-destructive">{{ loginError }}</p>
+      <p
+        :role="loginWait ? 'status' : loginError ? 'alert' : undefined"
+        class="min-h-4 text-xs leading-4 text-destructive tabular-nums"
+      >
+        {{ loginWait ? `登录失败次数过多，请 ${loginWait} 秒后再试` : loginError || '' }}
+      </p>
       <Button type="submit" :disabled="loggingIn || !loginUsername.trim() || !loginPwd || loginWait > 0">
-        {{ loggingIn ? '验证中…' : loginWait ? `${loginWait} 秒后重试` : '登录' }}
+        <span class="button-labels tabular-nums">
+          <span>{{ loggingIn ? '验证中…' : loginWait ? `${loginWait} 秒后重试` : '登录' }}</span>
+          <span aria-hidden="true" data-hidden>99 秒后重试</span>
+        </span>
       </Button>
     </form>
   </div>
 
-  <SidebarProvider v-else class="flex h-dvh min-h-0 w-screen flex-row overflow-hidden bg-sidebar" style="--sidebar-width: 224px" @update:open="animateSidebarChange">
+  <SidebarProvider v-else class="flex h-svh min-h-0 w-full flex-row overflow-hidden bg-sidebar" style="--sidebar-width: 224px" @update:open="animateSidebarChange">
     <a href="#page-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:shadow-md">跳到内容</a>
     <AppSidebar />
     <div ref="workspace" data-slot="main-workspace" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:p-related md:pl-0">

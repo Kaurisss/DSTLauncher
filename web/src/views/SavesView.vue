@@ -152,10 +152,10 @@ async function remove(item) {
 <template>
   <UiCard flush fill>
     <div data-slot="page-scroll" class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain" tabindex="0" role="region" aria-label="存档列表">
-      <UiToolbar aria-label="存档工具栏" leading-class="overflow-hidden">
+      <UiToolbar aria-label="存档工具栏" leading-class="min-h-7 overflow-hidden">
         <template #default="{ width }">
           <Badge variant="secondary" class="shrink-0 whitespace-nowrap tabular-nums">共 {{ items.length }} 个存档<template v-if="width >= 560">（{{ fmtSize(totalSize) }}）</template></Badge>
-          <Badge v-if="orphans.length && width >= 480" variant="outline" class="shrink-0 whitespace-nowrap text-muted-foreground">{{ width >= 660 ? `孤儿存档 ${orphans.length} 个（${fmtSize(orphanSize)}）` : `孤儿 ${orphans.length}` }}</Badge>
+          <Badge v-if="orphans.length && width >= 480" variant="outline" class="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">{{ width >= 660 ? `孤儿存档 ${orphans.length} 个（${fmtSize(orphanSize)}）` : `孤儿 ${orphans.length}` }}</Badge>
           <IconAction v-if="root" variant="ghost" class="shrink-0 text-muted-foreground" icon="folder" label="复制存档根目录" :tip="root" @click="copyRoot" />
         </template>
         <template #actions>
@@ -167,14 +167,20 @@ async function remove(item) {
       <div class="px-panel pb-16 pt-related">
         <div class="grid min-w-0 gap-4">
           <div class="min-w-0 overflow-hidden rounded-md border" :aria-busy="loading">
-            <Table class="min-w-[760px]">
+            <Table class="min-w-[760px] table-fixed">
               <TableCaption class="sr-only">存档列表</TableCaption>
               <TableHeader>
                 <TableRow v-for="group in table.getHeaderGroups()" :key="group.id">
                   <TableHead
                     v-for="header in group.headers"
                     :key="header.id"
-                    :class="header.column.id === 'actions' ? 'text-right' : ''"
+                    :class="{
+                      'w-[20%]': header.column.id === 'cluster',
+                      'w-[24%]': header.column.id === 'room',
+                      'w-[18%]': header.column.id === 'shards' || header.column.id === 'modTime',
+                      'w-[12%]': header.column.id === 'size',
+                      'w-[8%] text-right': header.column.id === 'actions',
+                    }"
                     :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending'
                       : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
                   >
@@ -191,20 +197,16 @@ async function remove(item) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow v-if="loading && !items.length">
-                  <TableCell :colspan="columns.length" class="p-0">
-                    <div role="status" aria-label="加载中" class="divide-y divide-border">
-                      <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 px-3 py-3">
-                        <Skeleton class="h-4 w-28" />
-                        <Skeleton class="h-4 w-24" />
-                        <Skeleton class="h-4 w-24" />
-                        <Skeleton class="h-4 w-16" />
-                        <Skeleton class="h-4 w-32" />
-                        <Skeleton class="size-7 shrink-0 rounded-md" />
-                      </div>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <template v-if="loading && !items.length">
+                  <TableRow v-for="i in 4" :key="`skeleton-${i}`" role="status" aria-label="加载中">
+                    <TableCell><Skeleton class="h-4 w-28 max-w-full" /></TableCell>
+                    <TableCell><Skeleton class="h-4 w-32 max-w-full" /></TableCell>
+                    <TableCell><Skeleton class="h-4 w-24 max-w-full" /></TableCell>
+                    <TableCell><Skeleton class="h-4 w-16 max-w-full" /></TableCell>
+                    <TableCell><Skeleton class="h-4 w-32 max-w-full" /></TableCell>
+                    <TableCell class="text-right"><div class="flex justify-end"><Skeleton class="size-7 shrink-0 rounded-md" /></div></TableCell>
+                  </TableRow>
+                </template>
                 <TableEmpty v-else-if="loadError" :colspan="columns.length">
                   <span role="alert" class="text-destructive">读取失败：{{ loadError }}</span>
                 </TableEmpty>
@@ -212,7 +214,7 @@ async function remove(item) {
                   <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
                     <TableCell
                       v-for="cell in row.getAllCells()" :key="cell.id"
-                      :class="cell.column.id === 'actions' ? 'text-right' : cell.column.id === 'size' ? 'font-mono tabular-nums' : ''"
+                      :class="cell.column.id === 'actions' ? 'text-right' : cell.column.id === 'size' ? 'font-mono tabular-nums' : cell.column.id === 'modTime' ? 'tabular-nums' : ''"
                     >
                       <FlexRender :cell="cell" />
                     </TableCell>
@@ -225,8 +227,9 @@ async function remove(item) {
             </Table>
           </div>
 
-          <nav v-if="!loadError && items.length" aria-label="存档分页" class="flex flex-wrap items-center justify-end gap-2">
-            <span class="mr-2 text-sm text-muted-foreground" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
+          <nav v-if="!loadError && (loading || items.length)" aria-label="存档分页" class="flex flex-wrap items-center justify-end gap-2">
+            <Skeleton v-if="loading && !items.length" class="mr-2 h-4 w-20" />
+            <span v-else class="mr-2 text-sm text-muted-foreground tabular-nums" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
             <IconAction variant="outline" icon="chevron" icon-class="rotate-180" label="上一页" :disabled="!table.getCanPreviousPage()" @click="table.previousPage()" />
             <IconAction variant="outline" icon="chevron" label="下一页" :disabled="!table.getCanNextPage()" @click="table.nextPage()" />
           </nav>

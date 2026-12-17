@@ -66,7 +66,7 @@ async function test() {
     <template #title>事件通知</template>
     <template #actions>
       <IconAction icon="send" variant="outline" show-label="sm" label="测试已保存的通知设置" text="测试通知" :disabled="busy || !snapshot?.url" @click="test" />
-      <IconAction v-if="draft" type="submit" form="notification-settings" show-label icon="save" :label="busy ? '处理中…' : '保存通知设置'" :text="busy ? '处理中…' : '保存设置'" :disabled="busy" />
+      <IconAction v-if="draft" type="submit" form="notification-settings" show-label icon="save" :label="busy ? '处理中…' : '保存通知设置'" :text="busy ? '处理中…' : '保存设置'" :reserve-labels="['保存设置', '处理中…']" :disabled="busy" />
       <Skeleton v-else-if="!error" class="h-7 w-[86px] rounded-lg" />
     </template>
     <p v-if="error" role="alert" class="mb-4 text-sm text-destructive">{{ error }}</p>
@@ -128,8 +128,8 @@ async function test() {
       <h3 class="mb-3 text-sm font-medium">最近投递结果</h3>
       <ul class="grid gap-3">
         <li v-for="(item, index) in snapshot.results" :key="index" class="flex flex-wrap justify-between gap-2 text-sm">
-          <span>{{ labels[item.event] || '测试通知' }} <time class="text-xs text-muted-foreground">{{ new Date(item.time).toLocaleString() }}</time></span>
-          <span :class="item.error ? 'text-destructive' : 'text-muted-foreground'">{{ item.error || `已送达（HTTP ${item.status}）` }}</span>
+          <span>{{ labels[item.event] || '测试通知' }} <time class="text-xs text-muted-foreground tabular-nums">{{ new Date(item.time).toLocaleString() }}</time></span>
+          <span class="tabular-nums" :class="item.error ? 'text-destructive' : 'text-muted-foreground'">{{ item.error || `已送达（HTTP ${item.status}）` }}</span>
         </li>
       </ul>
     </section>

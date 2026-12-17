@@ -99,7 +99,10 @@ async function copyLogs() {
       </div>
       <div class="flex items-center justify-between gap-2 border-b border-border/60 bg-card px-3 py-2">
         <Skeleton class="h-7.5 w-64 rounded-md" />
-        <Skeleton class="h-7 w-36 rounded-md" />
+        <div class="flex items-center gap-group">
+          <Skeleton class="h-8 w-36 rounded-md" />
+          <Skeleton class="h-4 w-16 rounded-sm" />
+        </div>
       </div>
       <div class="flex-1 p-4">
         <div class="grid gap-2">
@@ -138,20 +141,23 @@ async function copyLogs() {
         </div>
 
         <div class="ml-auto flex flex-wrap items-center gap-tight">
-          <template v-if="activeLive">
-            <IconAction variant="outline" show-label="md" icon="restart" label="重启此分片" text="重启" :disabled="rooms.starting || system.installing" @click="proc.restart(active)" />
-            <IconAction variant="destructive" show-label="md" icon="stop" label="停止此分片" text="停止" :disabled="rooms.starting" @click="proc.stop(active)" />
-          </template>
-          <IconAction
-            v-else
-            variant="default"
-            show-label="md"
-            :icon="system.loaded && !system.installed ? 'download' : 'play'"
-            :label="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动此分片')"
-            :text="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动')"
-            :disabled="rooms.starting"
-            @click="proc.start(active)"
-          />
+          <div class="flex min-w-[60px] items-center justify-end gap-tight md:min-w-[132px]">
+            <template v-if="activeLive">
+              <IconAction variant="outline" show-label="md" icon="restart" label="重启此分片" text="重启" :disabled="rooms.starting || system.installing" @click="proc.restart(active)" />
+              <IconAction variant="destructive" show-label="md" icon="stop" label="停止此分片" text="停止" :disabled="rooms.starting" @click="proc.stop(active)" />
+            </template>
+            <IconAction
+              v-else
+              variant="default"
+              show-label="md"
+              :icon="system.loaded && !system.installed ? 'download' : 'play'"
+              :label="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动此分片')"
+              :text="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动')"
+              :reserve-labels="['启动', '安装并启动', '请稍候…']"
+              :disabled="rooms.starting"
+              @click="proc.start(active)"
+            />
+          </div>
 
           <Separator orientation="vertical" class="mx-tight hidden h-4 sm:block" />
 
@@ -164,7 +170,11 @@ async function copyLogs() {
             @click="copyLogs"
           >
             <component :is="copied ? PhCheck : PhCopy" :class="['size-3.5', copied && 'text-success']" aria-hidden="true" />
-            <span class="hidden sm:inline">{{ copied ? '已复制' : '复制日志' }}</span>
+            <span class="button-labels hidden sm:inline-grid">
+              <span>{{ copied ? '已复制' : '复制日志' }}</span>
+              <span aria-hidden="true" data-hidden>复制日志</span>
+              <span aria-hidden="true" data-hidden>已复制</span>
+            </span>
           </Button>
           <IconAction variant="ghost" show-label="sm" icon="clean" label="清屏" @click="clear(active)" />
         </div>
@@ -212,7 +222,7 @@ async function copyLogs() {
               仅告警与错误
             </button>
           </div>
-          <span class="text-xs text-muted-foreground tabular-nums">
+          <span class="min-w-[9ch] text-right text-xs text-muted-foreground tabular-nums">
             <template v-if="filterText.trim() || level === 'issues'">
               匹配 {{ lineCounts.visible }} / {{ lineCounts.total }} 行
             </template>

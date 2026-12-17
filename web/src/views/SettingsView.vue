@@ -104,9 +104,9 @@ async function saveApiKey() {
         v-for="item in sections"
         :key="item.key"
         type="button"
-        class="relative z-10 rounded-md px-related py-2 text-left text-sm transition-colors"
+        class="relative z-10 rounded-md px-related py-2 text-left text-sm font-medium transition-colors"
         :class="section === item.key
-          ? (navIndicator.ready.value ? 'font-medium text-foreground' : 'bg-muted font-medium text-foreground')
+          ? (navIndicator.ready.value ? 'text-foreground' : 'bg-muted text-foreground')
           : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'"
         :aria-current="section === item.key ? 'page' : undefined"
         @click="section = item.key"
@@ -141,7 +141,7 @@ async function saveApiKey() {
               >
                 申请 Key
               </a>
-              <IconAction type="submit" form="settings-api-key-form" show-label icon="save" :label="savingKey ? '保存中…' : '保存 Key'" :disabled="savingKey" />
+              <IconAction type="submit" form="settings-api-key-form" show-label icon="save" :label="savingKey ? '保存中…' : '保存 Key'" :reserve-labels="['保存 Key', '保存中…']" :disabled="savingKey" />
             </template>
 
             <form id="settings-api-key-form" class="grid max-w-md gap-4" @submit.prevent="saveApiKey">
@@ -167,7 +167,7 @@ async function saveApiKey() {
                 {{ auth.envManaged ? '启动参数锁定' : (auth.enabled ? '已启用' : '未启用') }}
               </Badge>
               <IconAction v-if="auth.enabled" variant="destructive" show-label icon="logout" label="退出登录" @click="logout" />
-              <IconAction v-if="!auth.envManaged" type="submit" form="settings-password-form" show-label icon="save" :label="savingPwd ? '保存中…' : '保存凭据'" :disabled="savingPwd || !username.trim() || (!auth.enabled && !newPwd.trim()) || (auth.enabled && !currentPwd)" />
+              <IconAction v-if="!auth.envManaged" type="submit" form="settings-password-form" show-label icon="save" :label="savingPwd ? '保存中…' : '保存凭据'" :reserve-labels="['保存凭据', '保存中…']" :disabled="savingPwd || !username.trim() || (!auth.enabled && !newPwd.trim()) || (auth.enabled && !currentPwd)" />
             </template>
 
             <p v-if="auth.envManaged" class="text-sm text-muted-foreground">

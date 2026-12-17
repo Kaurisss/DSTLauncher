@@ -9,6 +9,8 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps({
   label: { type: String, required: true },
   text: { type: String, default: '' },
+  reserveLabels: { type: Array, default: () => [] },
+  labelClass: { type: String, default: '' },
   showLabel: { type: [Boolean, String], default: false },
   icon: { type: String, required: true },
   tip: { type: String, default: '' },
@@ -42,7 +44,9 @@ const displayText = computed(() => props.text || props.label);
 const hasLabel = computed(() => props.showLabel === true || props.showLabel in RESPONSIVE_BUTTON);
 const buttonSize = computed(() => (hasLabel.value ? 'sm' : 'icon-sm'));
 const responsiveButtonClass = computed(() => (typeof props.showLabel === 'string' ? RESPONSIVE_BUTTON[props.showLabel] || '' : ''));
-const labelClass = computed(() => (typeof props.showLabel === 'string' ? RESPONSIVE_TEXT[props.showLabel] || '' : ''));
+const responsiveLabelClass = computed(() => (typeof props.showLabel === 'string' ? RESPONSIVE_TEXT[props.showLabel] || '' : ''));
+const combinedLabelClass = computed(() => [responsiveLabelClass.value, props.labelClass].filter(Boolean));
+const hiddenReserveLabels = computed(() => props.reserveLabels.filter(item => item && item !== displayText.value));
 const showTooltip = computed(() => props.showLabel !== true || !!props.tip || (!!props.text && props.text !== props.label));
 const button = useTemplateRef('button');
 
@@ -75,7 +79,11 @@ defineExpose({ focus });
           v-bind="buttonAttrs"
         >
           <Icon :name="icon" :size="hasLabel ? 14 : 16" :class="iconClass" />
-          <span v-if="hasLabel" :class="labelClass">{{ displayText }}</span>
+          <span v-if="hasLabel && hiddenReserveLabels.length" class="button-labels" :class="combinedLabelClass">
+            <span>{{ displayText }}</span>
+            <span v-for="(item, idx) in hiddenReserveLabels" :key="idx" aria-hidden="true" data-hidden>{{ item }}</span>
+          </span>
+          <span v-else-if="hasLabel" :class="combinedLabelClass">{{ displayText }}</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent>{{ tip || label }}</TooltipContent>
@@ -94,6 +102,10 @@ defineExpose({ focus });
     v-bind="buttonAttrs"
   >
     <Icon :name="icon" :size="14" :class="iconClass" />
-    <span>{{ displayText }}</span>
+    <span v-if="hiddenReserveLabels.length" class="button-labels" :class="props.labelClass">
+      <span>{{ displayText }}</span>
+      <span v-for="(item, idx) in hiddenReserveLabels" :key="idx" aria-hidden="true" data-hidden>{{ item }}</span>
+    </span>
+    <span v-else :class="props.labelClass">{{ displayText }}</span>
   </Button>
 </template>

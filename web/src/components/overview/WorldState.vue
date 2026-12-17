@@ -12,8 +12,8 @@ const seasons = { spring: '春季', summer: '夏季', autumn: '秋季', winter: 
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-tight text-xs">
-    <div v-if="loading" role="status" aria-label="读取存档中" class="flex flex-col gap-tight pt-tight">
+  <div class="flex min-h-9 min-w-0 flex-col justify-center gap-tight text-xs">
+    <div v-if="loading" role="status" aria-label="读取存档中" class="flex flex-col gap-tight">
       <Skeleton class="h-3.5 w-28" />
       <Skeleton class="h-3 w-36" />
     </div>

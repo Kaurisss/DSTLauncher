@@ -288,11 +288,11 @@ async function save() {
         </Tooltip>
         <Separator orientation="vertical" class="h-4 shrink-0 self-center" />
         <h2 class="truncate text-sm font-semibold">{{ isNew ? '新建房间' : '编辑房间：' + form.name }}</h2>
-        <Badge v-if="!isNew && (!width || width >= 760)" variant="secondary" class="shrink-0 font-mono text-2xs">
+        <Badge v-if="!isNew && width >= 760" variant="secondary" class="shrink-0 font-mono text-2xs">
           {{ room.key || 'Cluster_' + form.id }}
         </Badge>
         <Badge
-          v-if="isDirty && (!width || width >= 600)"
+          v-if="isDirty && width >= 600"
           variant="outline"
           class="shrink-0 border-warning/30 bg-warning-soft text-2xs font-normal text-warning"
         >
@@ -301,8 +301,8 @@ async function save() {
       </template>
       <template #actions="{ width }">
         <ConfigPreviewDialog v-if="!isNew" :room="room" show-label="sm" />
-        <IconAction variant="outline" :show-label="!width || width >= 520" icon="x" label="取消" :disabled="saving" @click="emit('close')" />
-        <IconAction :show-label="!width || width >= 480" icon="save" :label="saving ? '保存中…' : '保存'" :disabled="saving" @click="save" />
+        <IconAction variant="outline" :show-label="width >= 520" icon="x" label="取消" :disabled="saving" @click="emit('close')" />
+        <IconAction :show-label="width >= 480" icon="save" :label="saving ? '保存中…' : '保存'" :reserve-labels="['保存', '保存中…']" :disabled="saving" @click="save" />
       </template>
     </UiToolbar>
 

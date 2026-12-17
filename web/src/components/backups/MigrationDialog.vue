@@ -101,7 +101,7 @@ async function reset() {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child><IconAction icon="migrate" variant="outline" show-label="sm" label="完整迁移" /></DialogTrigger>
-    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-xl" :close-disabled="uploading" @escape-key-down="uploading && $event.preventDefault()" @interact-outside="uploading && $event.preventDefault()">
+    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-xl" style="scrollbar-gutter: stable" :close-disabled="uploading" @escape-key-down="uploading && $event.preventDefault()" @interact-outside="uploading && $event.preventDefault()">
       <DialogHeader>
         <DialogTitle>完整迁移</DialogTitle>
         <DialogDescription>迁移全部房间的存档、配置、玩家名单和配置方案，保留游戏令牌与房间密码。导出和导入前需停止全部房间。</DialogDescription>
@@ -118,7 +118,7 @@ async function reset() {
         </div>
       </div>
       <template v-if="job?.preview">
-        <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
           <time>{{ fmtTime(job.preview.createdAt) }}</time><span>{{ job.preview.files }} 个文件</span><span>{{ fmtSize(job.preview.bytes) }}</span><span>{{ job.preview.profiles }} 个配置方案</span>
         </div>
         <ul class="grid gap-3" aria-label="迁移房间清单">

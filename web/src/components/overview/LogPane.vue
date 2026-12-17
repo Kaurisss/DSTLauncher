@@ -1,6 +1,6 @@
 <script setup>
 // KeepAlive 保留各分片的命令草稿、命令历史、滚动位置和是否跟随最新日志。
-import { computed, onActivated, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, ref, watch } from 'vue';
 import { usePreferredReducedMotion } from '@vueuse/core';
 import { TabsContent } from 'reka-ui';
 
@@ -130,9 +130,32 @@ function follow() {
   restoreScroll();
 }
 
-watch(lines, () => {
-  if (autoscroll.value) restoreScroll();
-});
+let lastFirstId = null;
+
+watch(lines, (nextLines) => {
+  const nextFirstId = nextLines.length ? nextLines[0].id : null;
+  if (autoscroll.value) {
+    lastFirstId = nextFirstId;
+    restoreScroll();
+    return;
+  }
+  const el = box.value?.$el;
+  const trimmedHead = lastFirstId !== null && nextFirstId !== null && nextFirstId > lastFirstId;
+  lastFirstId = nextFirstId;
+  if (!el?.isConnected || !trimmedHead) return;
+  const prevHeight = el.scrollHeight;
+  const prevTop = el.scrollTop;
+  nextTick(() => {
+    if (!el.isConnected || autoscroll.value) return;
+    const removed = prevHeight - el.scrollHeight;
+    if (removed > 0) {
+      adjusting = true;
+      el.scrollTop = Math.max(0, prevTop - removed);
+      scrollTop.value = el.scrollTop;
+      adjusting = false;
+    }
+  });
+}, { flush: 'pre' });
 
 onActivated(restoreScroll);
 

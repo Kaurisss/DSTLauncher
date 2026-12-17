@@ -177,6 +177,8 @@ async function setExpanded(open) {
             v-else-if="coverUrl"
             class="mod-reveal"
             :src="coverUrl"
+            width="56"
+            height="56"
             alt=""
             loading="lazy"
             decoding="async"
@@ -191,20 +193,21 @@ async function setExpanded(open) {
           <Tooltip v-else-if="workshopUrl">
             <TooltipTrigger as-child>
               <a
-                class="mod-name mod-workshop-link mod-reveal"
+                class="mod-name mod-workshop-link mod-reveal inline-flex max-w-full items-center gap-1"
                 :href="workshopUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-              >{{ mod.name || mod.id }}<Icon name="globe" size="14" /></a>
+                :title="mod.name || mod.id"
+              ><span class="truncate">{{ mod.name || mod.id }}</span><Icon name="globe" size="14" class="shrink-0" /></a>
             </TooltipTrigger>
             <TooltipContent>在 Steam 创意工坊查看（新标签页）</TooltipContent>
           </Tooltip>
-          <span v-else class="mod-name mod-reveal">{{ mod.name || mod.id }}</span>
-          <div v-if="!mod" class="mod-status h-4">
+          <span v-else class="mod-name mod-reveal truncate" :title="mod.name || mod.id">{{ mod.name || mod.id }}</span>
+          <div v-if="!mod" class="mod-status min-h-5">
             <Skeleton class="h-3.5 w-28 rounded-sm" />
             <Skeleton class="h-3.5 w-14 rounded-sm" />
           </div>
-          <div v-else class="mod-status mod-reveal">
+          <div v-else class="mod-status mod-reveal min-h-5">
             <span class="mod-id">{{ mod.id }}</span>
             <Tooltip v-if="mod.installed">
               <TooltipTrigger as-child>
@@ -239,7 +242,10 @@ async function setExpanded(open) {
             :aria-label="`启用 ${mod.name || mod.id}`"
             @update:model-value="onToggle($event)"
           />
-          <span>{{ toggling ? '保存中…' : enabled ? '已启用' : '已禁用' }}</span>
+          <span class="button-labels">
+            <span>{{ toggling ? '保存中…' : enabled ? '已启用' : '已禁用' }}</span>
+            <span aria-hidden="true" data-hidden>保存中…</span>
+          </span>
         </label>
         <Sheet v-if="mod.installed" :open="expanded" @update:open="setExpanded">
           <SheetTrigger as-child>

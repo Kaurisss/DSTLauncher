@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useId, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { buildPairedLandmarkIconMap, formatWorldCoordinates, landmarkCoordinates, landmarkIconUrl, landmarkStyle } from '@/lib/mapLandmarks.js';
 
@@ -17,6 +17,13 @@ const svg = useTemplateRef('svg');
 const viewport = useTemplateRef('viewport');
 const playerClipId = `map-player-clip-${useId()}`;
 const { width: viewportWidth, height: viewportHeight } = useElementSize(viewport, { width: 600, height: 450 });
+onMounted(() => {
+  const el = viewport.value;
+  if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+    viewportWidth.value = el.clientWidth;
+    viewportHeight.value = el.clientHeight;
+  }
+});
 const viewportSize = computed(() => ({
   width: viewportWidth.value || 600,
   height: viewportHeight.value || 450,

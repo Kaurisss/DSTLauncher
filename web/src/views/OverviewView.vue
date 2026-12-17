@@ -117,51 +117,6 @@ async function runQuick(action) {
        而 Transition 只接受「恰好一个」根元素。多根（fragment）会让切换动画失效，
        表现为来回点导航后右侧内容整个空白。 -->
   <div class="overview-page grid gap-3">
-    <UiCard v-if="system.installing" role="status" aria-label="服务器安装进度">
-      <template #title>
-        <span class="inline-flex items-center gap-2">
-          <span>正在安装服务器</span>
-          <Badge variant="secondary">{{ system.canceling ? '正在取消' : (installPercent >= 0 ? `${installPercent}%` : '进行中') }}</Badge>
-        </span>
-      </template>
-      <template #actions>
-        <IconAction
-          variant="destructive"
-          show-label
-          icon="stop"
-          :label="system.canceling ? '正在取消…' : '取消安装'"
-          :disabled="system.canceling"
-          @click="cancelInstall"
-        />
-      </template>
-      <div class="grid gap-2">
-        <p class="text-sm font-medium">{{ installStage }}</p>
-        <UiProgress :value="installPercent" :aria-label="installStage" />
-        <p class="text-xs text-muted-foreground">
-          {{ rooms.starting ? '安装完成后将自动开服。取消会保留已下载的文件，之后可随时继续。' : '取消会保留已下载的文件，之后可随时继续。' }}
-        </p>
-      </div>
-    </UiCard>
-
-    <Alert v-else-if="system.canceled || system.error" :variant="system.canceled ? 'default' : 'destructive'">
-      <AlertTitle>{{ system.canceled ? '服务器安装已暂停' : '服务器安装或更新失败' }}</AlertTitle>
-      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
-        <span>{{ system.canceled ? '已下载的分块已保留，随时可以继续续传。' : system.error }}</span>
-        <span class="flex shrink-0 items-center gap-2">
-          <Button size="sm" variant="outline" @click="ui.openSettings('server')">服务器设置</Button>
-          <Button size="sm" :disabled="anyRunning || rooms.starting" @click="resumeInstall">{{ system.canceled ? '继续安装' : '重试安装' }}</Button>
-        </span>
-      </AlertDescription>
-    </Alert>
-
-    <Alert v-if="rooms.current?.needToken" class="border-warning/30 bg-warning-soft">
-      <AlertTitle>当前房间缺少 Klei 服务器令牌</AlertTitle>
-      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
-        <span>在线模式开服需要配置 <code>cluster_token.txt</code> 令牌，局域网或离线模式可在房间设置中关闭在线校验。</span>
-        <Button size="sm" variant="outline" @click="ui.openRoomEditor(rooms.current.id, 'network')">前往配置令牌</Button>
-      </AlertDescription>
-    </Alert>
-
     <!-- 顶行两大卡：房间概览与按分片直连 | 资源监控 -->
     <div class="overview-workspace">
       <RoomConnectBar />
@@ -170,7 +125,7 @@ async function runQuick(action) {
         :process-sub="resSub"
         :process-cpu="res.cpu"
         :process-running="res.count > 0"
-        :process-loading="initialLoading"
+        :process-loading="initialLoading || (rooms.loaded && !!rooms.current && !rooms.statusLoaded && !rooms.statuses.length)"
       />
     </div>
 
@@ -186,6 +141,7 @@ async function runQuick(action) {
             show-label
             :icon="needsInstall ? 'download' : 'play'"
             :label="rooms.starting ? '准备开服中…' : (needsInstall ? '安装并启动' : '全部启动')"
+            :reserve-labels="['全部启动', '安装并启动', '准备开服中…']"
             :disabled="!rooms.current || rooms.starting"
             @click="proc.start('')"
           />
@@ -222,6 +178,7 @@ async function runQuick(action) {
                 show-label
                 icon="save"
                 :label="quickBusy === 'save' ? '等待保存完成…' : '立即保存'"
+                :reserve-labels="['立即保存', '等待保存完成…']"
                 :disabled="!!quickBusy || !anyRunning || rooms.starting"
                 @click="runQuick('save')"
               />
@@ -233,6 +190,7 @@ async function runQuick(action) {
                 icon="skip"
                 :label="quickBusy === 'skipday' ? '等待游戏回执…' : '主世界快进一天'"
                 :text="quickBusy === 'skipday' ? '等待回执…' : '快进一天'"
+                :reserve-labels="['快进一天', '等待回执…']"
                 :disabled="!!quickBusy || !masterRunning || rooms.starting"
                 @click="runQuick('skipday')"
               />
@@ -242,6 +200,7 @@ async function runQuick(action) {
                 icon="undo"
                 class="text-destructive hover:text-destructive"
                 :label="quickBusy === 'regenerate' ? '等待世界重置…' : '重置世界'"
+                :reserve-labels="['重置世界', '等待世界重置…']"
                 :disabled="!!quickBusy || !masterRunning || rooms.starting"
                 @click="runQuick('regenerate')"
               />
@@ -255,5 +214,51 @@ async function runQuick(action) {
         <PlayersPanel />
       </div>
     </div>
+
+    <UiCard v-if="system.installing" role="status" aria-label="服务器安装进度">
+      <template #title>
+        <span class="inline-flex items-center gap-2">
+          <span>正在安装服务器</span>
+          <Badge variant="secondary" class="min-w-[4.5ch] justify-center tabular-nums">{{ system.canceling ? '正在取消' : (installPercent >= 0 ? `${installPercent}%` : '进行中') }}</Badge>
+        </span>
+      </template>
+      <template #actions>
+        <IconAction
+          variant="destructive"
+          show-label
+          icon="stop"
+          :label="system.canceling ? '正在取消…' : '取消安装'"
+          :reserve-labels="['取消安装', '正在取消…']"
+          :disabled="system.canceling"
+          @click="cancelInstall"
+        />
+      </template>
+      <div class="grid gap-2">
+        <p class="text-sm font-medium">{{ installStage }}</p>
+        <UiProgress :value="installPercent" :aria-label="installStage" />
+        <p class="text-xs text-muted-foreground">
+          {{ rooms.starting ? '安装完成后将自动开服。取消会保留已下载的文件，之后可随时继续。' : '取消会保留已下载的文件，之后可随时继续。' }}
+        </p>
+      </div>
+    </UiCard>
+
+    <Alert v-else-if="system.canceled || system.error" :variant="system.canceled ? 'default' : 'destructive'">
+      <AlertTitle>{{ system.canceled ? '服务器安装已暂停' : '服务器安装或更新失败' }}</AlertTitle>
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ system.canceled ? '已下载的分块已保留，随时可以继续续传。' : system.error }}</span>
+        <span class="flex shrink-0 items-center gap-2">
+          <Button size="sm" variant="outline" @click="ui.openSettings('server')">服务器设置</Button>
+          <Button size="sm" :disabled="anyRunning || rooms.starting" @click="resumeInstall">{{ system.canceled ? '继续安装' : '重试安装' }}</Button>
+        </span>
+      </AlertDescription>
+    </Alert>
+
+    <Alert v-if="rooms.current?.needToken" class="border-warning/30 bg-warning-soft">
+      <AlertTitle>当前房间缺少 Klei 服务器令牌</AlertTitle>
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <span>在线模式开服需要配置 <code>cluster_token.txt</code> 令牌，局域网或离线模式可在房间设置中关闭在线校验。</span>
+        <Button size="sm" variant="outline" @click="ui.openRoomEditor(rooms.current.id, 'network')">前往配置令牌</Button>
+      </AlertDescription>
+    </Alert>
   </div>
 </template>

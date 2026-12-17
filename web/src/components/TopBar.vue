@@ -78,17 +78,23 @@ function onTheme() {
           id="roomSelect"
           aria-label="房间"
           size="sm"
-          class="h-7.5 w-auto min-w-[140px] max-w-[200px] rounded-lg border-border bg-background px-related text-xs shadow-none hover:bg-muted/60 sm:max-w-[340px] md:max-w-[420px] lg:max-w-[480px]"
+          class="h-7.5 w-[184px] rounded-lg border-border bg-background px-related text-xs shadow-none hover:bg-muted/60 sm:w-[296px] md:w-[340px]"
         >
           <SelectValue as-child>
             <span class="flex min-w-0 flex-1 items-center gap-related">
               <span
-                v-if="rooms.current"
                 aria-hidden="true"
-                :data-running="isRoomRunning(rooms.current) ? 'true' : 'false'"
-                :class="['size-2 shrink-0 rounded-full', isRoomRunning(rooms.current) ? 'bg-success' : 'bg-muted-foreground/50']"
+                :data-running="rooms.current && isRoomRunning(rooms.current) ? 'true' : 'false'"
+                :class="[
+                  'size-2 shrink-0 rounded-full',
+                  rooms.current
+                    ? (isRoomRunning(rooms.current) ? 'bg-success' : 'bg-muted-foreground/50')
+                    : 'bg-muted-foreground/25',
+                ]"
               />
-              <span class="truncate text-xs font-medium">{{ rooms.current?.name || (rooms.list.length ? '选择房间' : '（暂无房间）') }}</span>
+              <span class="min-w-0 flex-1 truncate text-left text-xs font-medium">
+                {{ rooms.current?.name || (!rooms.loaded ? '正在读取房间…' : rooms.list.length ? '选择房间' : '（暂无房间）') }}
+              </span>
               <span
                 v-if="roomDetails"
                 class="hidden h-5 shrink-0 items-center rounded-sm bg-muted/60 px-related text-2xs leading-none text-muted-foreground tabular-nums sm:inline-flex"

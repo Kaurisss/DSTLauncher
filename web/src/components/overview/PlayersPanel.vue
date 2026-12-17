@@ -178,8 +178,8 @@ function preventWhileBusy(event) {
       <template #title>
         <span class="inline-flex items-center gap-2">
           <span>在线玩家</span>
-          <Badge v-if="canQuery" variant="secondary" class="h-5 px-related text-2xs font-medium tabular-nums">
-            {{ players.length }} 人
+          <Badge variant="secondary" class="h-5 min-w-[3.5rem] justify-center px-related text-2xs font-medium tabular-nums">
+            {{ canQuery ? `${players.length} 人` : '—' }}
           </Badge>
         </span>
       </template>
@@ -205,15 +205,14 @@ function preventWhileBusy(event) {
         </div>
       </div>
 
-      <div v-else-if="loading && !players.length" role="status" aria-label="正在查询玩家" class="grid gap-group">
-        <div v-for="i in 3" :key="i" class="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-related">
+      <div v-else-if="loading && !players.length" role="status" aria-label="正在查询玩家" class="flex-1 divide-y divide-border pr-tight">
+        <div v-for="i in 3" :key="i" class="flex min-w-0 flex-wrap items-center justify-between gap-group py-related first:pt-0 last:pb-0">
           <div class="grid gap-tight">
-            <Skeleton class="h-3.5 w-32" />
-            <Skeleton class="h-3 w-44" />
+            <div class="flex h-5 items-center"><Skeleton class="h-3.5 w-32 rounded-sm" /></div>
+            <div class="flex h-4 items-center"><Skeleton class="h-3 w-44 rounded-sm" /></div>
           </div>
-          <div class="flex gap-tight">
-            <Skeleton class="size-7 rounded-md" />
-            <Skeleton class="size-7 rounded-md" />
+          <div class="flex gap-1">
+            <Skeleton v-for="btn in 5" :key="btn" class="size-7 rounded-md" />
           </div>
         </div>
       </div>
@@ -225,7 +224,7 @@ function preventWhileBusy(event) {
         </div>
         <p v-if="actionError && !teleportOpen" role="alert" class="mb-2 break-words text-sm text-destructive">{{ actionError }}</p>
 
-        <div v-if="players.length" class="max-h-96 flex-1 divide-y divide-border overflow-y-auto overscroll-contain pr-tight">
+        <div v-if="players.length" class="max-h-96 flex-1 divide-y divide-border overflow-y-auto overscroll-contain pr-tight" style="scrollbar-gutter: stable">
           <article
             v-for="player in players" :key="`${player.shard}:${player.userid}`"
             :aria-label="`${player.name || player.userid} ${player.userid} ${labelOf(player.shard)}`"
@@ -273,10 +272,10 @@ function preventWhileBusy(event) {
                 <SelectItem v-for="target in targets" :key="target.userid" :value="target.userid">{{ target.name || target.userid }} ({{ target.userid }})</SelectItem>
               </SelectContent>
             </Select>
-            <p v-if="actionError" role="alert" class="break-words text-sm text-destructive">{{ actionError }}</p>
+            <p :role="actionError ? 'alert' : undefined" class="min-h-5 break-words text-sm leading-5 text-destructive">{{ actionError || '' }}</p>
             <div class="flex justify-end gap-2">
               <DialogClose as-child><IconAction type="button" variant="outline" show-label icon="x" label="取消" :disabled="busy" /></DialogClose>
-              <IconAction type="submit" show-label icon="pin" :label="busy ? '执行中…' : '确认传送'" :disabled="busy || !validTarget" />
+              <IconAction type="submit" show-label icon="pin" :label="busy ? '执行中…' : '确认传送'" :reserve-labels="['确认传送', '执行中…']" :disabled="busy || !validTarget" />
             </div>
           </form>
         </DialogContent>

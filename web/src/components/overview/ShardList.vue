@@ -57,11 +57,34 @@ onUnmounted(() => { generation++; });
 // 所以不能「有记录就整份用记录」：只启动一个分片时，
 // 其它分片的行会跟着消失，用户看不到它们的启动按钮。
 // 按房间启用中的分片列表对齐，缺的分片补成 stopped 占位行。
+const SHARD_COUNT_KEY = 'dst-shard-count';
+function readSavedShardCount() {
+  try {
+    const n = Number(localStorage.getItem(SHARD_COUNT_KEY));
+    if (Number.isInteger(n) && n >= 1 && n <= 8) return n;
+  } catch {}
+  return 2;
+}
+const skeletonCount = ref(readSavedShardCount());
+const showSkeleton = computed(() => (
+  (!rooms.loaded && !rooms.current)
+  || (rooms.loaded && !!rooms.current && !rooms.statusLoaded && !rooms.statuses.length)
+));
+
+watch(() => rooms.shards.length, count => {
+  if (count >= 1 && count <= 8) {
+    skeletonCount.value = count;
+    try { localStorage.setItem(SHARD_COUNT_KEY, String(count)); } catch {}
+  }
+});
+
 const rows = computed(() => {
   const byShard = new Map(rooms.statuses.map(s => [s.shard, s]));
   const byWorld = new Map(snapshots.value.map(item => [item.shard, item]));
+  const byConfig = new Map((rooms.current?.shards || []).map(item => [item.name, item]));
   return rooms.shards.map(name => ({
     ...(byShard.get(name) || { shard: name, state: 'stopped', placeholder: true }),
+    configuredPort: byConfig.get(name)?.serverPort || 0,
     snapshot: byWorld.get(name),
   }));
 });
@@ -146,23 +169,28 @@ async function refreshSnapshots(id, requestGeneration) {
 
 <template>
   <section
-    v-if="!rooms.loaded && !rooms.current"
+    v-if="showSkeleton"
     role="status"
     aria-label="正在加载分片列表"
-    class="shard-grid grid gap-group sm:grid-cols-2"
+    :class="['shard-grid grid gap-group', skeletonCount > 1 ? 'sm:grid-cols-2' : 'grid-cols-1']"
   >
-    <div v-for="i in 4" :key="i" class="shard-row">
+    <div v-for="i in skeletonCount" :key="i" class="shard-row">
       <div class="shard-row-head">
         <div class="shard-main">
           <Skeleton class="size-2 rounded-full" />
           <Skeleton class="h-4 w-10 rounded-sm" />
           <Skeleton class="h-5 w-12 rounded-full" />
         </div>
-        <Skeleton class="h-7 w-[60px] rounded-md" />
+        <div class="shard-actions min-w-[64px] justify-end sm:min-w-[130px]">
+          <Skeleton class="h-7 w-[64px] rounded-md sm:w-[130px]" />
+        </div>
       </div>
-      <div class="flex flex-col gap-tight pt-tight">
+      <div class="flex min-h-9 flex-col justify-center gap-tight">
         <Skeleton class="h-3.5 w-28 rounded-sm" />
         <Skeleton class="h-3 w-36 rounded-sm" />
+      </div>
+      <div class="flex items-center gap-x-related border-t border-border/60 pt-related">
+        <Skeleton class="h-4 w-36 rounded-sm" />
       </div>
     </div>
   </section>
@@ -204,22 +232,21 @@ async function refreshSnapshots(id, requestGeneration) {
             <TooltipContent>{{ staleTip(s) }}</TooltipContent>
           </Tooltip>
         </div>
-        <span class="shard-actions">
+        <span class="shard-actions min-w-[64px] justify-end sm:min-w-[130px]">
           <template v-if="isLive(s)">
             <IconAction variant="destructive" show-label="sm" icon="stop" label="停止" :disabled="rooms.starting" @click="proc.stop(s.shard)" />
             <IconAction variant="outline" show-label="sm" icon="restart" label="重启" :disabled="rooms.starting || system.installing" @click="proc.restart(s.shard)" />
           </template>
-          <IconAction v-else variant="outline" show-label="sm" :icon="system.loaded && !system.installed ? 'download' : 'play'" :label="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动')" :disabled="rooms.starting" @click="proc.start(s.shard)" />
+          <IconAction v-else variant="outline" show-label="sm" :icon="system.loaded && !system.installed ? 'download' : 'play'" :label="rooms.starting ? '请稍候…' : (system.loaded && !system.installed ? '安装并启动' : '启动')" :reserve-labels="['启动', '请稍候…']" :disabled="rooms.starting" @click="proc.start(s.shard)" />
         </span>
       </div>
       <WorldState :snapshot="s.snapshot" :loading="loadingSnapshots" :error="snapshotError" />
       <div
-        v-if="isLive(s)"
-        class="flex flex-wrap items-center gap-x-related gap-y-tight border-t border-border/60 pt-related text-2xs text-muted-foreground tabular-nums"
+        class="flex min-h-6 flex-wrap items-center gap-x-related gap-y-tight border-t border-border/60 pt-related text-2xs text-muted-foreground tabular-nums"
       >
-        <span>CPU {{ cpuText(s) }}</span>
-        <span>内存 {{ memText(s) }}</span>
-        <span v-if="s.port">端口 {{ s.port }}</span>
+        <span class="inline-block min-w-[8.5ch]">CPU {{ isLive(s) ? cpuText(s) : '—' }}</span>
+        <span class="inline-block min-w-[10.5ch]">内存 {{ isLive(s) ? memText(s) : '—' }}</span>
+        <span v-if="s.port || s.configuredPort">端口 {{ s.port || s.configuredPort }}</span>
       </div>
     </div>
   </section>

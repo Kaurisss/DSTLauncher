@@ -114,10 +114,11 @@ test('房间卡片使用整卡选择按钮，独立操作与分片信息保持�
     assert.match(selection, /type="button"/);
     assert.match(selection, /aria-label="选择房间 测试房间"/);
     assert.ok(selection.includes(`aria-pressed="${selected}"`));
-    assert.equal((html.match(/<button\b/g) || []).length, 4, '选择按钮与三个操作按钮为同级控件');
+    assert.equal((html.match(/<button\b/g) || []).length, 6, '选择按钮、端口展开、三个操作按钮与端口复制按钮为同级控件');
     assert.equal((selection.match(/<button\b/g) || []).length, 1, '禁止嵌套按钮');
+    assert.match(html, /aria-expanded="false"/);
     assert.doesNotMatch(html, />\s*选中\s*<\/button>/);
-    for (const text of ['编辑', '上传存档', '删除', '10999 / 27018 / 8768', '未启用', 'Cluster_2', '缺令牌', '森林', '洞穴']) {
+    for (const text of ['编辑', '上传存档', '删除', '10999', '27018', '8768', '未启用', 'Cluster_2', '缺令牌', '森林', '洞穴']) {
       assert.ok(html.includes(text), `保留 ${text}`);
     }
   }

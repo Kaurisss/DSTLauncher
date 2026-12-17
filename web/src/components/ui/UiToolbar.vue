@@ -3,6 +3,17 @@ import { onMounted, onUnmounted, useTemplateRef } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { cn } from '@/lib/utils';
 
+function estimateInitialToolbarWidth() {
+  if (typeof document !== 'undefined') {
+    const surface = document.querySelector('[data-slot="app-shell-surface"]');
+    if (surface && surface.clientWidth > 0) return Math.max(0, surface.clientWidth - 24);
+  }
+  if (typeof window !== 'undefined' && window.innerWidth > 0) {
+    return window.innerWidth >= 768 ? Math.max(0, window.innerWidth - 256) : Math.max(0, window.innerWidth - 24);
+  }
+  return 1024;
+}
+
 defineProps({
   leadingClass: { type: String, default: '' },
   layoutClass: { type: String, default: '' },
@@ -12,7 +23,7 @@ defineProps({
 
 const rootRef = useTemplateRef('root');
 const blurRef = useTemplateRef('blur');
-const { width: toolbarWidth } = useElementSize(rootRef);
+const { width: toolbarWidth } = useElementSize(rootRef, { width: estimateInitialToolbarWidth(), height: 0 });
 
 let hostEl = null;
 let rafId = 0;
@@ -49,6 +60,10 @@ function onScrollCapture() {
 
 onMounted(() => {
   const root = rootRef.value;
+  if (root) {
+    const measured = root.getBoundingClientRect().width;
+    if (measured > 0) toolbarWidth.value = measured;
+  }
   hostEl = root?.closest('[data-slot="card"]') || root?.parentElement || null;
   hostEl?.addEventListener('scroll', onScrollCapture, { capture: true, passive: true });
   syncScroll();

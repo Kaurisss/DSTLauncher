@@ -29,6 +29,7 @@ const loading = ref(false);
 const loadError = ref('');
 const inspection = ref(null);
 const remote = ref(null);
+const remoteLoaded = ref(false);
 const remoteError = ref('');
 let disposed = false;
 const backupDir = computed(() => (items.value[0]?.path || '').replace(/[\\/][^\\/]+$/, ''));
@@ -55,6 +56,7 @@ onMounted(load);
 async function refreshRemote() {
   try { const data = await backupRemoteApi.get(); if (!disposed) { remote.value = data; remoteError.value = ''; } }
   catch (err) { if (!disposed && !err.unauthorized) remoteError.value = '读取异地备份状态失败：' + err.message; }
+  finally { if (!disposed) remoteLoaded.value = true; }
 }
 const { pause: pauseRemote, resume: resumeRemote } = useTimeoutPoll(refreshRemote, 3000, { immediate: false });
 onMounted(async () => {
@@ -129,18 +131,25 @@ function exportSave(name) {
 
       <div class="px-panel pb-panel pt-related">
         <p v-if="remoteError" role="alert" class="mb-3 text-sm text-destructive">{{ remoteError }}</p>
-        <div v-if="!rooms.loaded || (loading && !items.length)" role="status" aria-label="加载中" class="min-w-0 overflow-hidden rounded-md border">
-          <div class="flex items-center justify-between gap-4 border-b bg-muted/60 px-4 py-3">
-            <Skeleton class="h-3.5 w-12" />
-            <Skeleton class="h-3.5 w-12" />
-            <Skeleton class="h-3.5 w-12" />
-          </div>
-          <div v-for="i in 4" :key="i" class="flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0">
-            <Skeleton class="h-4 w-40" />
-            <Skeleton class="h-4 w-16" />
-            <div class="flex gap-2">
-              <Skeleton v-for="j in 3" :key="j" class="size-7 rounded-md" />
+        <div v-if="!rooms.loaded || !remoteLoaded || (loading && !items.length)" role="status" aria-label="加载中" class="grid min-w-0 gap-4">
+          <div class="min-w-0 overflow-hidden rounded-md border">
+            <div class="grid min-w-[560px] grid-cols-[46%_22%_32%] items-center border-b bg-muted/60 px-2 h-10">
+              <Skeleton class="h-3.5 w-12" />
+              <Skeleton class="h-3.5 w-12" />
+              <Skeleton class="ml-auto h-3.5 w-12" />
             </div>
+            <div v-for="i in 4" :key="i" class="grid min-w-[560px] grid-cols-[46%_22%_32%] items-center border-b px-2 py-2 last:border-b-0">
+              <Skeleton class="h-4 w-40" />
+              <Skeleton class="h-4 w-16" />
+              <div class="flex justify-end gap-2">
+                <Skeleton v-for="j in 3" :key="j" class="size-7 rounded-md" />
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <Skeleton class="mr-2 h-4 w-20" />
+            <Skeleton class="size-7 rounded-md" />
+            <Skeleton class="size-7 rounded-md" />
           </div>
         </div>
         <Empty v-else-if="!rooms.current">

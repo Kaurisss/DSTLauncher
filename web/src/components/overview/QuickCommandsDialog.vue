@@ -126,8 +126,8 @@ function onExecute() {
         <Field v-if="scope === 'player'">
           <FieldLabel for="quick-cmd-player">目标玩家（Klei ID）</FieldLabel>
           <div class="grid gap-2">
-            <Select v-if="onlinePlayers.length" :model-value="playerId" @update:model-value="playerId = $event">
-              <SelectTrigger aria-label="选择在线玩家" class="w-full"><SelectValue placeholder="从在线玩家中选择" /></SelectTrigger>
+            <Select :model-value="playerId" :disabled="loadingPlayers || !onlinePlayers.length" @update:model-value="playerId = $event">
+              <SelectTrigger aria-label="选择在线玩家" class="w-full"><SelectValue :placeholder="loadingPlayers ? '正在读取在线玩家…' : onlinePlayers.length ? '从在线玩家中选择' : '当前分片暂无在线玩家'" /></SelectTrigger>
               <SelectContent>
                 <SelectGroup>
                   <SelectItem v-for="p in onlinePlayers" :key="p.userid" :value="p.userid">

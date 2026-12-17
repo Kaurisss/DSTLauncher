@@ -117,7 +117,7 @@ async function onLogout() {
               <SidebarMenu class="gap-tight">
                 <SidebarMenuItem v-for="tab in group.items" :key="tab.key">
                   <SidebarMenuButton
-                    class="h-8.5 gap-related rounded-lg px-related text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
+                    class="h-8.5 gap-related rounded-lg px-related text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-sidebar-foreground data-active:[&_svg]:text-sidebar-accent-foreground"
                     :is-active="ui.activeTab === tab.key"
                     :aria-current="ui.activeTab === tab.key ? 'page' : undefined"
                     :tooltip="tab.label"

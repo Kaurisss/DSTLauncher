@@ -87,7 +87,7 @@ async function close(value) {
 
 <template>
   <Dialog :open="true" @update:open="close">
-    <DialogContent class="flex max-h-[92dvh] flex-col overflow-y-auto sm:max-w-4xl" :close-disabled="restoring || starting" @escape-key-down="(restoring || starting) && $event.preventDefault()" @interact-outside="(restoring || starting) && $event.preventDefault()">
+    <DialogContent class="flex max-h-[92dvh] flex-col overflow-y-auto sm:max-w-4xl" style="scrollbar-gutter: stable" :close-disabled="restoring || starting" @escape-key-down="(restoring || starting) && $event.preventDefault()" @interact-outside="(restoring || starting) && $event.preventDefault()">
       <DialogHeader>
         <DialogTitle>备份恢复检查</DialogTitle>
         <DialogDescription>{{ room.name }}，{{ name }}</DialogDescription>
@@ -109,9 +109,9 @@ async function close(value) {
         </div>
       </div>
       <template v-if="job?.report">
-        <div class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"><Badge :variant="job.report.canRestore ? 'secondary' : 'destructive'">{{ job.report.canRestore ? 'ZIP 完整性检查通过' : '备份内容不完整' }}</Badge><time>{{ fmtTime(job.report.createdAt) }}</time><span>{{ job.report.files }} 个文件</span><span>{{ fmtSize(job.report.bytes) }}</span></div>
+        <div class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground tabular-nums"><Badge :variant="job.report.canRestore ? 'secondary' : 'destructive'">{{ job.report.canRestore ? 'ZIP 完整性检查通过' : '备份内容不完整' }}</Badge><time>{{ fmtTime(job.report.createdAt) }}</time><span>{{ job.report.files }} 个文件</span><span>{{ fmtSize(job.report.bytes) }}</span></div>
         <ul class="grid gap-3 sm:grid-cols-2" aria-label="备份分片检查">
-          <li v-for="item in job.report.shards" :key="item.name" class="grid gap-1 rounded-md border p-3 text-sm">
+          <li v-for="item in job.report.shards" :key="item.name" class="grid gap-1 rounded-md border p-3 text-sm tabular-nums">
             <span class="font-medium">{{ item.name }}</span>
             <span class="text-muted-foreground">{{ item.snapshots }} 个世界保存点，{{ item.playerDirectories }} 个玩家保存目录</span>
             <span v-if="item.state">{{ item.state.day ? `第 ${item.state.day} 天` : '天数未知' }}，{{ seasons[item.state.season] || item.state.season || '季节未知' }}</span>
@@ -125,7 +125,7 @@ async function close(value) {
           <div class="flex flex-wrap items-center gap-2">
             <Select v-model="shard"><SelectTrigger aria-label="备份地图分片" class="min-w-32"><SelectValue /></SelectTrigger><SelectContent position="popper" align="start"><SelectGroup><SelectItem v-for="item in worldShards" :key="item.name" :value="item.name">{{ item.name }}</SelectItem></SelectGroup></SelectContent></Select>
             <Button size="sm" variant="outline" :disabled="!map || zoom <= 1" aria-label="缩小备份地图" @click="zoom = Math.max(1, zoom / 1.5)">−</Button>
-            <Button size="sm" variant="outline" :disabled="!map" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
+            <Button size="sm" variant="outline" class="min-w-[4.5rem] tabular-nums" :disabled="!map" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
             <Button size="sm" variant="outline" :disabled="!map || zoom >= 8" aria-label="放大备份地图" @click="zoom = Math.min(8, zoom * 1.5)">+</Button>
             <Button v-if="mapError" size="sm" variant="outline" :disabled="mapBusy" @click="loadMap">重试地图</Button>
           </div>

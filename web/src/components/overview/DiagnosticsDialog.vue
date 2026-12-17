@@ -42,7 +42,7 @@ async function refresh() {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child><IconAction icon="diagnostics" variant="outline" show-label label="故障诊断" :disabled="!rooms.current" /></DialogTrigger>
-    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-2xl" style="scrollbar-gutter: stable">
       <DialogHeader>
         <DialogTitle>故障诊断</DialogTitle>
         <DialogDescription>检查当前配置、各分片最近 400 行日志及共享模组下载记录。日志问题可能来自此前的启动。</DialogDescription>
@@ -51,7 +51,7 @@ async function refresh() {
         <span class="min-w-0 truncate font-medium">{{ rooms.current?.name }}</span>
         <div class="flex shrink-0 items-center gap-2">
           <ConfigPreviewDialog show-label="sm" />
-          <IconAction icon="refresh" variant="outline" show-label :label="busy ? '诊断中…' : '重新诊断'" :disabled="busy" @click="refresh" />
+          <IconAction icon="refresh" variant="outline" show-label :label="busy ? '诊断中…' : '重新诊断'" :reserve-labels="['重新诊断', '诊断中…']" :disabled="busy" @click="refresh" />
         </div>
       </div>
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>

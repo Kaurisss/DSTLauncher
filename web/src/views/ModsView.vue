@@ -498,14 +498,16 @@ watch([() => rooms.current?.id, () => shards.value.map(item => item.name).join('
       || shards.value.find(item => item.isMaster) || shards.value[0])?.name || '';
   }
 }, { immediate: true });
-watch([() => rooms.current, shard], () => {
+watch([() => rooms.current?.id, shard], ([id], [prevId] = []) => {
   loadRequest++;
   checkRequest++;
   checking.value = false;
   checkResult.value = null;
-  mods.value = [];
-  slotEpoch.value++;
-  slotKeyByModId.clear();
+  if (id !== prevId) {
+    mods.value = [];
+    slotEpoch.value++;
+    slotKeyByModId.clear();
+  }
   configOpen.value = false;
   busyItems.value = [];
   load();
@@ -519,7 +521,7 @@ watch([() => rooms.current, shard], () => {
         <UiToolbar aria-label="模组工具栏" leading-class="mods-toolbar-left overflow-hidden" actions-class="mods-toolbar-actions">
           <template #default="{ width }">
             <Select v-if="rooms.current" v-model="shard" :disabled="configOpen || busyItems.length > 0 || workshopOpen || queueing || pendingIds.length > 0">
-              <SelectTrigger aria-label="模组分片" class="h-8 w-auto min-w-[78px] shrink-0 rounded-lg px-related text-xs shadow-none">
+              <SelectTrigger aria-label="模组分片" class="h-8 w-[84px] shrink-0 rounded-lg px-related text-xs shadow-none">
                 <SelectValue placeholder="选择分片" />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
@@ -528,6 +530,7 @@ watch([() => rooms.current, shard], () => {
                 </SelectGroup>
               </SelectContent>
             </Select>
+            <Skeleton v-else-if="!rooms.loaded" class="h-8 w-[84px] shrink-0 rounded-lg" aria-hidden="true" />
             <div v-if="width >= 760" class="seg mods-filters shrink-0" role="group" aria-label="模组状态">
               <button v-for="item in statusFilters" :key="item.value" type="button" class="seg-btn" :class="{ 'is-active': filter === item.value }" :aria-pressed="filter === item.value" @click="filter = item.value">
                 {{ item.label }} <span class="tabular-nums">({{ item.count }})</span>
@@ -543,9 +546,9 @@ watch([() => rooms.current, shard], () => {
             </Select>
           </template>
           <template #actions="{ width }">
-            <IconAction variant="outline" :show-label="width >= 880" icon="cloudCheck" :icon-class="checking ? 'animate-pulse motion-reduce:animate-none' : ''" :label="checking ? '检查中…' : '检查更新'" :disabled="!rooms.current || updating || checking || queueing" @click="checkUpdates" />
+            <IconAction variant="outline" :show-label="width >= 880" icon="cloudCheck" :icon-class="checking ? 'animate-pulse motion-reduce:animate-none' : ''" :label="checking ? '检查中…' : '检查更新'" :reserve-labels="['检查更新', '检查中…']" :disabled="!rooms.current || updating || checking || queueing" @click="checkUpdates" />
             <IconAction ref="addModButton" :show-label="width >= 520" icon="plus" label="添加模组" :disabled="!rooms.current" aria-haspopup="dialog" @click="workshopOpen = true" />
-            <IconAction v-if="updating || output.length || updateError || pollError" ref="updateLogButton" variant="outline" :show-label="width >= 960" icon="fileCode" label="更新日志" aria-haspopup="dialog" :aria-expanded="updateOpen" @click="updateOpen = true" />
+            <IconAction ref="updateLogButton" variant="outline" :show-label="width >= 960" icon="fileCode" label="更新日志" :disabled="!(updating || output.length || updateError || pollError)" aria-haspopup="dialog" :aria-expanded="updateOpen" @click="updateOpen = true" />
             <Separator orientation="vertical" class="mx-tight h-4 self-center" />
             <Tooltip>
               <TooltipTrigger as="span" :as-child="!(loading || !rooms.current)" class="inline-flex" :tabindex="loading || !rooms.current ? 0 : undefined">
@@ -574,13 +577,13 @@ watch([() => rooms.current, shard], () => {
             </div>
             <div v-else-if="missingCount" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
               <Icon name="download" size="16" />
-              <span>{{ missingCount }} 个已启用模组未下载</span>
+              <span class="tabular-nums">{{ missingCount }} 个已启用模组未下载</span>
               <IconAction class="ml-auto" variant="outline" show-label icon="download" label="下载缺失" :disabled="queueing || updating" @click="enqueue(mods.filter(mod => mod.enabled && !mod.installed).map(mod => mod.id))" />
             </div>
 
             <!-- 检查结果：明确指出是哪个模组旧了，客户端只会笼统提示「有旧版本 mod」 -->
             <div v-if="checkResult" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
-              <span>{{ updatesCount ? `${updatesCount} 个模组有新版本` : '没有可更新的模组' }}</span>
+              <span class="tabular-nums">{{ updatesCount ? `${updatesCount} 个模组有新版本` : '没有可更新的模组' }}</span>
               <IconAction v-if="updatesCount" class="ml-auto" show-label icon="download" label="更新全部" :disabled="frozen || updating || queueing" @click="updateAll" />
             </div>
             <p
@@ -593,19 +596,12 @@ watch([() => rooms.current, shard], () => {
             <div v-if="updating || updateError || pollError" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
               <Icon :name="updateError || pollError ? 'alert' : 'download'" size="16" />
               <span class="min-w-0 flex-1 break-words">{{ pollError ? '无法读取更新进度：' + pollError : updateError || progress || '正在下载模组…' }}</span>
-              <span v-if="updating && queuedCount" class="text-muted-foreground">排队 {{ queuedCount }} 个</span>
+              <span v-if="updating && queuedCount" class="text-muted-foreground tabular-nums">排队 {{ queuedCount }} 个</span>
               <IconAction v-if="pollError" variant="outline" show-label icon="refresh" label="重试" @click="pollUpdate" />
               <IconAction variant="outline" show-label icon="activity" label="查看进度" @click="updateOpen = true" />
             </div>
 
-            <Alert v-if="workshopError" class="mb-3">
-              <Icon name="alert" size="16" />
-              <AlertTitle>创意工坊信息暂未加载</AlertTitle>
-              <AlertDescription class="break-words">
-                {{ workshopError }}。当前显示本地名称或 ID，可点击「刷新」重试。
-              </AlertDescription>
-            </Alert>
-            <template v-if="cardSlots.length">
+            <div v-if="cardSlots.length" class="transition-opacity duration-150" :class="{ 'opacity-65': loading && mods.length > 0 }">
               <ModItem
                 v-for="(slot, index) in cardSlots"
                 :key="slot.key"
@@ -623,7 +619,7 @@ watch([() => rooms.current, shard], () => {
                 @config-open="configOpen = $event"
                 @busy="slot.mod && setItemBusy(slot.mod.id, $event)"
               />
-            </template>
+            </div>
             <Empty v-else class="border p-10">
               <EmptyDescription>{{ mods.length ? '没有匹配的模组' : '还没有模组' }}</EmptyDescription>
               <EmptyContent>
@@ -631,6 +627,14 @@ watch([() => rooms.current, shard], () => {
                 <IconAction v-else show-label icon="plus" label="添加模组" @click="workshopOpen = true" />
               </EmptyContent>
             </Empty>
+
+            <Alert v-if="workshopError" class="mt-3">
+              <Icon name="alert" size="16" />
+              <AlertTitle>创意工坊信息暂未加载</AlertTitle>
+              <AlertDescription class="break-words">
+                {{ workshopError }}。当前显示本地名称或 ID，可点击「刷新」重试。
+              </AlertDescription>
+            </Alert>
           </template>
         </div>
       </div>
@@ -653,7 +657,7 @@ watch([() => rooms.current, shard], () => {
           </Badge>
         </div>
         <DialogDescription class="sr-only">模组下载任务的进度与日志</DialogDescription>
-        <p v-if="queuedCount" class="text-xs text-muted-foreground">队列中还有 {{ queuedCount }} 个待下载</p>
+        <p v-if="queuedCount" class="text-xs text-muted-foreground tabular-nums">队列中还有 {{ queuedCount }} 个待下载</p>
         <p v-if="updateError || pollError" class="text-sm text-destructive" role="alert">{{ pollError ? '无法读取更新进度：' + pollError : updateError }}</p>
         <CodeBlock size="sm">
           <CodeBlockActions><CodeBlockCopyButton :value="output.join('\n')" :disabled="!output.length" /></CodeBlockActions>
@@ -661,7 +665,7 @@ watch([() => rooms.current, shard], () => {
         </CodeBlock>
         <div class="flex justify-end gap-2">
           <IconAction v-if="pollError" variant="outline" show-label icon="refresh" label="重试" @click="pollUpdate" />
-          <IconAction v-if="updating" variant="destructive" show-label icon="stop" :label="stopping ? '正在中止…' : '中止'" :disabled="stopping" @click="stopUpdate" />
+          <IconAction v-if="updating" variant="destructive" show-label icon="stop" :label="stopping ? '正在中止…' : '中止'" :reserve-labels="['中止', '正在中止…']" :disabled="stopping" @click="stopUpdate" />
           <DialogClose as-child>
             <IconAction variant="outline" show-label icon="x" label="关闭" />
           </DialogClose>
@@ -691,17 +695,18 @@ watch([() => rooms.current, shard], () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-panel);
-  width: min(880px, calc(100vw - 32px));
+  width: min(880px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   padding: var(--space-panel);
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--card);
   color: var(--foreground);
   box-shadow: var(--elevation-lg);
 }
-.mod-terminal { min-height: 160px; height: min(50dvh, 420px); max-height: 55dvh; overscroll-behavior: contain; }
+.mod-terminal { min-height: 160px; height: min(50svh, 420px); max-height: 55svh; overscroll-behavior: contain; }
 .mod-terminal:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 </style>

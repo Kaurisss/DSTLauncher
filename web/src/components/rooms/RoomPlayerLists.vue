@@ -29,6 +29,7 @@ const picked = ref('');
 const input = ref('');
 const search = ref('');
 const loading = ref(false);
+const loaded = ref(false);
 const busy = ref(false);
 const error = ref('');
 const file = ref('');
@@ -58,14 +59,13 @@ function apply(data) {
   file.value = data.file || '';
   needRestart.value = !!data.needRestart;
   slots.value = data.reservedSlots || 0;
+  loaded.value = true;
 }
 
 async function load() {
   const ticket = ++generation;
   const roomId = props.room.id;
   const target = kind.value;
-  ids.value = [];
-  file.value = '';
   error.value = '';
   loading.value = true;
   try {
@@ -78,10 +78,15 @@ async function load() {
   }
 }
 
-watch(() => [props.room.id, kind.value], () => {
+watch(() => [props.room.id, kind.value], ([roomId], [prevRoomId] = []) => {
   input.value = '';
   picked.value = '';
   search.value = '';
+  if (roomId !== prevRoomId) {
+    ids.value = [];
+    file.value = '';
+    loaded.value = false;
+  }
   load();
 }, { immediate: true });
 onUnmounted(() => { generation++; });
@@ -145,7 +150,7 @@ async function change(id, remove = false) {
         {{ file }}
       </p>
 
-      <div v-if="loading" role="status" aria-label="读取名单中" class="grid gap-2">
+      <div v-if="loading && !loaded" role="status" aria-label="读取名单中" class="grid gap-2">
         <div v-for="i in 2" :key="i" class="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
           <Skeleton class="size-8 shrink-0 rounded-md" />
           <div class="grid flex-1 gap-tight">

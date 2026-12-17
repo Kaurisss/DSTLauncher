@@ -142,7 +142,7 @@ async function submit() {
         <DialogDescription class="sr-only">导入 ZIP 存档，新建房间或覆盖已停止的房间。</DialogDescription>
       </DialogHeader>
 
-      <div class="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1">
+      <div class="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-1" style="scrollbar-gutter: stable">
         <FieldGroup v-if="!result" class="gap-4">
           <Field>
             <FieldTitle>存档压缩包</FieldTitle>
@@ -201,7 +201,7 @@ async function submit() {
 
           <div v-if="busy" role="status" class="grid gap-2">
             <UiProgress :value="percent" />
-            <p class="text-sm text-muted-foreground">{{ busyText }}</p>
+            <p class="text-sm text-muted-foreground tabular-nums">{{ busyText }}</p>
           </div>
           <Alert v-if="error" variant="destructive">
             <AlertTitle>导入失败</AlertTitle><AlertDescription>{{ error }}</AlertDescription>
@@ -232,7 +232,7 @@ async function submit() {
         <DialogClose v-if="result" as-child><IconAction show-label icon="check" label="完成" /></DialogClose>
         <template v-else>
           <DialogClose as-child><IconAction variant="outline" show-label icon="x" label="取消" :disabled="busy" /></DialogClose>
-          <IconAction show-label icon="upload" :label="busy ? '处理中…' : submitLabel" :disabled="!canSubmit" @click="submit" />
+          <IconAction show-label icon="upload" :label="busy ? '处理中…' : submitLabel" :reserve-labels="[submitLabel, '处理中…']" :disabled="!canSubmit" @click="submit" />
         </template>
       </DialogFooter>
     </DialogContent>

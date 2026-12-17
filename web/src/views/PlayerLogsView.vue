@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useClipboard, useDebounceFn, useTimeoutFn } from '@vueuse/core';
-import { PhCaretLeft, PhCaretRight, PhCopy } from '@phosphor-icons/vue';
+import { PhCaretLeft, PhCaretRight, PhCopy, PhUser } from '@phosphor-icons/vue';
 import UiCard from '@/components/ui/UiCard.vue';
 import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -114,13 +114,13 @@ watch(playerLogRefresh, enabled => {
   if (enabled) refresh();
   else if (!loading.value) autoRefresh.stop();
 });
-watch(() => [rooms.currentId, shard.value, kind.value, search.value, page.value, pageSize.value], () => {
+watch(() => [rooms.currentId, shard.value, kind.value, search.value, page.value, pageSize.value], ([roomId], [prevRoomId] = []) => {
   autoRefresh.stop();
   abortActive();
   const ticket = ++generation;
   context++;
   selected.value = new Set();
-  result.value = null;
+  if (roomId !== prevRoomId) result.value = null;
   error.value = '';
   streaming.value = false;
   expectedCount.value = 0;
@@ -296,7 +296,7 @@ async function blockPlayer(entry) {
           <UiToolbar aria-label="玩家日志工具栏" leading-class="overflow-hidden">
             <template #default="{ width }">
               <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
-                <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
+                <TabsList aria-label="玩家管理标签" class="h-8 p-tight">
                   <TabsTrigger
                     v-for="item in sections"
                     :key="item.key"
@@ -343,7 +343,7 @@ async function blockPlayer(entry) {
                 </TooltipTrigger>
                 <TooltipContent>{{ playerLogRefresh ? '已开启自动刷新' : '开启自动刷新' }}</TooltipContent>
               </Tooltip>
-              <IconAction :variant="selected.size ? 'destructive' : 'ghost'" :show-label="width >= 900" icon="trash" :label="`删除所选（${selected.size}）`" :disabled="!selected.size || deleting || !!blocking || loading" @click="removeEntries([...selected])" />
+              <IconAction :variant="selected.size ? 'destructive' : 'ghost'" :show-label="width >= 900" icon="trash" label-class="tabular-nums" :label="`删除所选（${selected.size}）`" :disabled="!selected.size || deleting || !!blocking || loading" @click="removeEntries([...selected])" />
               <IconAction variant="outline" icon="refresh" :icon-class="loading ? 'animate-spin motion-reduce:animate-none' : ''" label="刷新记录" :disabled="loading || !rooms.currentId || !shard" @click="refresh" />
             </template>
           </UiToolbar>
@@ -383,7 +383,7 @@ async function blockPlayer(entry) {
                       </div>
                     </TableCell>
                     <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                    <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                    <TableCell><div class="flex h-5 items-center"><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(i - 1) % SKELETON_MSG_WIDTHS.length]" /></div></TableCell>
                     <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
                   </TableRow>
                 </TableBody>
@@ -397,7 +397,7 @@ async function blockPlayer(entry) {
             </Empty>
             <Empty v-else-if="!result?.exists"><EmptyDescription>该分片还没有聊天日志，开服并产生聊天或进出记录后显示</EmptyDescription></Empty>
             <Empty v-else-if="!entries.length && pendingSkeletonCount === 0"><EmptyDescription>历史日志中没有匹配的记录</EmptyDescription></Empty>
-            <div v-else class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border">
+            <div v-else class="log-table-frame flex min-w-0 flex-auto shrink-0 flex-col overflow-hidden rounded-lg border transition-opacity duration-150" :class="{ 'opacity-65': loading && !streaming }">
               <Table class="min-w-[820px] table-fixed" role="region" aria-label="日志表格，可横向滚动" tabindex="0">
                 <caption class="sr-only">游戏聊天记录</caption>
                 <TableHeader class="bg-muted/60">
@@ -440,6 +440,9 @@ async function blockPlayer(entry) {
                           </TooltipTrigger>
                           <TooltipContent>{{ CHARACTERS[entry.prefab] || entry.prefab }}</TooltipContent>
                         </Tooltip>
+                        <span v-else class="grid size-8 shrink-0 place-items-center rounded-md bg-muted/60 text-muted-foreground/70" aria-hidden="true">
+                          <PhUser class="size-4" aria-hidden="true" />
+                        </span>
                         <div class="grid min-w-0 flex-1 gap-tight">
                           <span class="truncate font-medium">{{ entry.name || '—' }}</span>
                           <div v-if="entry.userid" class="flex min-w-0 items-center gap-1">
@@ -497,7 +500,7 @@ async function blockPlayer(entry) {
                       </div>
                     </TableCell>
                     <TableCell><Skeleton class="h-5 w-[42px] rounded-full" /></TableCell>
-                    <TableCell><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></TableCell>
+                    <TableCell><div class="flex h-5 items-center"><Skeleton class="h-3.5 max-w-full rounded-sm" :class="SKELETON_MSG_WIDTHS[(entries.length + n - 1) % SKELETON_MSG_WIDTHS.length]" /></div></TableCell>
                     <TableCell class="pr-4 text-right"><div class="flex justify-end"><Skeleton class="size-7 rounded-lg" /></div></TableCell>
                   </TableRow>
                 </TableBody>
@@ -516,7 +519,7 @@ async function blockPlayer(entry) {
       </div>
 
       <nav
-        v-if="rooms.current"
+        v-if="!rooms.loaded || rooms.current"
         aria-label="日志分页"
         class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-card px-panel py-3 text-xs"
       >
@@ -556,7 +559,7 @@ async function blockPlayer(entry) {
       <UiToolbar aria-label="名单工具栏" leading-class="overflow-hidden">
         <template #default="{ width }">
           <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
-            <TabsList aria-label="玩家管理标签" class="h-7 p-tight">
+            <TabsList aria-label="玩家管理标签" class="h-8 p-tight">
               <TabsTrigger
                 v-for="item in sections"
                 :key="item.key"

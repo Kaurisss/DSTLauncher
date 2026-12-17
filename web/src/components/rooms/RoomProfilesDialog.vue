@@ -6,6 +6,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import IconAction from '@/components/ui/IconAction.vue';
 import { useRoomsStore } from '@/stores/rooms.js';
 import { profileApi } from '@/lib/api.js';
@@ -18,6 +19,8 @@ const open = ref(false);
 const source = ref('');
 const name = ref('');
 const items = ref([]);
+const loading = ref(false);
+const loaded = ref(false);
 const busy = ref(false);
 const error = ref('');
 const { open: openImportDialog, onChange: onImportFile } = useFileDialog({
@@ -36,9 +39,17 @@ watch(open, async value => {
 watch(source, () => { name.value = sourceRoom.value?.name || ''; });
 
 async function load() {
-  const result = await guard(() => profileApi.list());
-  error.value = result.ok ? '' : '读取方案失败，请重试。';
-  if (result.ok) items.value = result.data;
+  loading.value = true;
+  try {
+    const result = await guard(() => profileApi.list());
+    error.value = result.ok ? '' : '读取方案失败，请重试。';
+    if (result.ok) {
+      items.value = result.data;
+      loaded.value = true;
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
 async function run(action) {
@@ -87,7 +98,7 @@ onImportFile(files => {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child><IconAction icon="templates" variant="outline" show-label="sm" label="配置方案" /></DialogTrigger>
-    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-xl" :close-disabled="busy" @escape-key-down="busy && $event.preventDefault()" @interact-outside="busy && $event.preventDefault()">
+    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-xl" style="scrollbar-gutter: stable" :close-disabled="busy" @escape-key-down="busy && $event.preventDefault()" @interact-outside="busy && $event.preventDefault()">
       <DialogHeader>
         <DialogTitle>配置方案</DialogTitle>
         <DialogDescription>复用房间、各世界和模组配置。新房间使用新端口，不携带存档、令牌和房间密码。</DialogDescription>
@@ -115,6 +126,19 @@ onImportFile(files => {
         </div>
       </form>
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }} <Button variant="link" :disabled="busy" @click="load">重试</Button></p>
+      <div v-else-if="loading && !loaded" role="status" aria-label="读取配置方案中" class="grid gap-3">
+        <div v-for="i in 2" :key="i" class="flex items-center justify-between gap-3 border-t pt-3">
+          <div class="grid gap-tight">
+            <Skeleton class="h-4 w-32 rounded-sm" />
+            <Skeleton class="h-3 w-16 rounded-sm" />
+          </div>
+          <div class="flex gap-2">
+            <Skeleton class="h-7 w-20 rounded-md" />
+            <Skeleton class="size-7 rounded-md" />
+            <Skeleton class="size-7 rounded-md" />
+          </div>
+        </div>
+      </div>
       <ul v-else class="grid gap-3" aria-label="已保存配置方案">
         <li v-for="profile in items" :key="profile.id" class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t pt-3">
           <div class="min-w-0"><p class="break-words text-sm font-medium">{{ profile.name }}</p><p class="text-xs text-muted-foreground">{{ profile.shards }} 个世界</p></div>

@@ -29,7 +29,7 @@ const columns = [
     id: 'createdAt', header: '时间',
     accessorFn: item => new Date(item.createdAt).getTime(),
     cell: ({ row }) => h('div', { class: 'grid gap-tight justify-items-start' }, [
-      h('span', {}, fmtTime(row.original.createdAt)),
+      h('span', { class: 'tabular-nums' }, fmtTime(row.original.createdAt)),
       props.syncEnabled ? h(Badge, { variant: syncResult(row.original.name)?.state === 'failed' ? 'destructive' : 'secondary', title: syncResult(row.original.name)?.error }, () => syncLabels[syncResult(row.original.name)?.state] || '无同步记录') : null,
     ]),
   },
@@ -66,13 +66,13 @@ const table = useTable({
 <template>
   <div class="grid min-w-0 gap-4">
     <div class="min-w-0 overflow-hidden rounded-md border">
-      <Table class="min-w-[560px]">
+      <Table class="min-w-[560px] table-fixed">
         <TableCaption class="sr-only">备份列表</TableCaption>
         <TableHeader>
           <TableRow v-for="group in table.getHeaderGroups()" :key="group.id">
             <TableHead
               v-for="header in group.headers" :key="header.id"
-              :class="header.column.id === 'actions' ? 'text-right' : ''"
+              :class="header.column.id === 'createdAt' ? 'w-[46%]' : header.column.id === 'size' ? 'w-[22%]' : 'w-[32%] text-right'"
               :aria-sort="header.column.getIsSorted() === 'asc' ? 'ascending'
                 : header.column.getIsSorted() === 'desc' ? 'descending' : undefined"
             >
@@ -102,7 +102,7 @@ const table = useTable({
     </div>
 
     <nav aria-label="备份分页" class="flex flex-wrap items-center justify-end gap-2">
-      <span class="mr-2 text-sm text-muted-foreground" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
+      <span class="mr-2 text-sm text-muted-foreground tabular-nums" aria-live="polite">第 {{ table.atoms.pagination.get().pageIndex + 1 }} / {{ Math.max(1, table.getPageCount()) }} 页</span>
       <IconAction variant="outline" icon="chevron" icon-class="rotate-180" label="上一页" :disabled="!table.getCanPreviousPage()" @click="table.previousPage()" />
       <IconAction variant="outline" icon="chevron" label="下一页" :disabled="!table.getCanNextPage()" @click="table.nextPage()" />
     </nav>

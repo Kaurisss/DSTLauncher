@@ -222,14 +222,16 @@ onUnmounted(() => {
   pausePlayers();
 });
 
-async function refresh() {
+async function refresh(keepExisting = false) {
   const current = ++revision;
-  data.value = null;
+  if (!keepExisting) data.value = null;
   error.value = '';
-  zoom.value = 1;
-  selectedId.value = '';
-  selectedPlayerId.value = '';
-  search.value = '';
+  if (!keepExisting) {
+    zoom.value = 1;
+    selectedId.value = '';
+    selectedPlayerId.value = '';
+    search.value = '';
+  }
   if (!roomId.value || !shard.value) return;
   loading.value = true;
   try {
@@ -241,7 +243,7 @@ async function refresh() {
 }
 
 function refreshAll() {
-  refresh();
+  refresh(true);
   if (canPollPlayers.value) reloadPlayers();
 }
 
@@ -261,7 +263,7 @@ function selectPlayer(userid) {
 <template>
   <Dialog v-model:open="open">
     <DialogTrigger as-child><IconAction icon="map" variant="outline" :show-label="showLabel" label="地图预览" :disabled="!rooms.list.length" /></DialogTrigger>
-    <DialogContent class="flex max-h-[94dvh] flex-col overflow-y-auto sm:max-w-6xl">
+    <DialogContent class="flex max-h-[94dvh] flex-col overflow-y-auto sm:max-w-6xl" style="scrollbar-gutter: stable">
       <DialogHeader class="shrink-0">
         <DialogTitle>存档地图预览</DialogTitle>
         <DialogDescription>最近保存点的地形、地标与运行中分片的在线玩家位置。</DialogDescription>
@@ -278,7 +280,7 @@ function selectPlayer(userid) {
       </FieldGroup>
       <div class="flex shrink-0 flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" :disabled="!data || zoom <= 1" aria-label="缩小地图" @click="zoom = Math.max(1, zoom / 1.5)">−</Button>
-        <Button size="sm" variant="outline" :disabled="!data" aria-label="重置地图缩放" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
+        <Button size="sm" variant="outline" class="min-w-[4.5rem] tabular-nums" :disabled="!data" aria-label="重置地图缩放" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
         <Button size="sm" variant="outline" :disabled="!data || zoom >= 8" aria-label="放大地图" @click="zoom = Math.min(8, zoom * 1.5)">+</Button>
         <label class="flex items-center gap-2 text-sm"><Checkbox v-model="showLandmarks" />地标</label>
         <label class="flex items-center gap-2 text-sm">
@@ -287,13 +289,20 @@ function selectPlayer(userid) {
           <span v-if="canPollPlayers" class="text-xs text-muted-foreground tabular-nums">({{ mapPlayers.length }})</span>
         </label>
         <IconAction icon="refresh" variant="ghost" label="刷新地图" :disabled="loading" @click="refreshAll" />
-        <time v-if="data" class="ml-auto text-xs text-muted-foreground">保存于 {{ fmtTime(data.savedAt) }}</time>
+        <time v-if="data" class="ml-auto text-xs text-muted-foreground tabular-nums">保存于 {{ fmtTime(data.savedAt) }}</time>
         <Skeleton v-else-if="loading" class="ml-auto h-4 w-[148px] rounded-sm" aria-hidden="true" />
       </div>
       <p v-if="error" role="alert" class="break-words text-sm text-destructive">{{ error }}</p>
-      <div v-else-if="loading" role="status" aria-label="正在读取世界保存点" class="grid h-[min(58dvh,36rem)] min-h-[27rem] shrink-0 grid-rows-[minmax(15rem,1fr)_12rem] overflow-hidden rounded-md border md:min-h-[24rem] md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-1">
+      <div v-else-if="loading && !data" role="status" aria-label="正在读取世界保存点" class="grid h-[min(58svh,36rem)] min-h-[27rem] shrink-0 grid-rows-[minmax(15rem,1fr)_12rem] overflow-hidden rounded-md border md:min-h-[24rem] md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-1">
         <Skeleton class="size-full rounded-none" />
         <div class="flex min-h-0 flex-col gap-2 border-t p-3 md:border-t-0 md:border-l" aria-hidden="true">
+          <div v-if="showPlayers" class="flex shrink-0 flex-col gap-tight border-b pb-related">
+            <div class="flex h-4 items-center justify-between">
+              <Skeleton class="h-3.5 w-16 rounded-sm" />
+              <Skeleton class="h-3.5 w-8 rounded-sm" />
+            </div>
+            <Skeleton class="h-4 w-32 rounded-sm" />
+          </div>
           <Skeleton class="h-8 w-full shrink-0 rounded-lg" />
           <div class="grid min-h-0 flex-1 content-start gap-1 overflow-hidden">
             <div v-for="(row, i) in SKELETON_LANDMARKS" :key="i" class="flex items-center gap-3 rounded-lg border border-transparent px-2 py-2">
@@ -306,7 +315,7 @@ function selectPlayer(userid) {
           </div>
         </div>
       </div>
-      <div v-else-if="data" class="grid h-[min(58dvh,36rem)] min-h-[27rem] shrink-0 grid-rows-[minmax(15rem,1fr)_12rem] overflow-hidden rounded-md border md:min-h-[24rem] md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-1">
+      <div v-else-if="data" class="grid h-[min(58svh,36rem)] min-h-[27rem] shrink-0 grid-rows-[minmax(15rem,1fr)_12rem] overflow-hidden rounded-md border transition-opacity duration-150 md:min-h-[24rem] md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-1" :class="{ 'opacity-65': loading }">
         <SavedMapViewport
           v-model:zoom="zoom"
           :map="data"
@@ -327,7 +336,7 @@ function selectPlayer(userid) {
               </span>
               <span v-if="canPollPlayers" class="tabular-nums">{{ mapPlayers.length }} 人</span>
             </div>
-            <ul v-if="mapPlayers.length" class="grid max-h-44 content-start gap-1 overflow-y-auto" aria-label="在线玩家位置列表">
+            <ul v-if="mapPlayers.length" class="grid max-h-44 content-start gap-1 overflow-y-auto" style="scrollbar-gutter: stable" aria-label="在线玩家位置列表">
               <li v-for="player in mapPlayers" :key="player.userid">
                 <Button
                   :variant="selectedPlayerId === player.userid ? 'secondary' : 'ghost'"
@@ -358,7 +367,7 @@ function selectPlayer(userid) {
             <p v-else class="px-1 text-xs" :class="playersError ? 'text-warning' : 'text-muted-foreground'">{{ playerEmptyHint }}</p>
           </section>
           <Input v-model="search" placeholder="搜索地标" aria-label="搜索地标" class="shrink-0" />
-          <ul class="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto" aria-label="地图地标清单">
+          <ul class="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto" style="scrollbar-gutter: stable" aria-label="地图地标清单">
             <li v-for="point in landmarks" :key="point.id">
               <Button :variant="selectedId === point.id ? 'secondary' : 'ghost'" class="h-auto w-full justify-start gap-3 px-2 py-2" :aria-label="`定位${point.name}（${landmarkCoordinates(point, data)}）`" :aria-pressed="selectedId === point.id" @click="selectLandmark(point.id)">
                 <img v-if="iconUrlOf(point)" :src="iconUrlOf(point)" alt="" aria-hidden="true" width="24" height="24" class="size-6 shrink-0 object-contain" />

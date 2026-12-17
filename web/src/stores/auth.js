@@ -4,12 +4,14 @@ import { ref } from 'vue';
 import { authApi } from '@/lib/api.js';
 
 export const useAuthStore = defineStore('auth', () => {
+  const checked = ref(false);
   const enabled = ref(false);
   const authenticated = ref(true);
   const username = ref('admin');
   const envManaged = ref(false);
 
   function apply(st) {
+    checked.value = true;
     if (!st || typeof st.enabled !== 'boolean') return;
     enabled.value = !!st.enabled;
     authenticated.value = st.enabled ? !!st.authenticated : true;
@@ -18,6 +20,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function markUnauthorized() {
+    checked.value = true;
     enabled.value = true;
     authenticated.value = false;
   }
@@ -29,6 +32,8 @@ export const useAuthStore = defineStore('auth', () => {
       return status;
     } catch (_) {
       // 忽略探活失败，交由具体业务请求处理
+    } finally {
+      checked.value = true;
     }
   }
 
@@ -51,6 +56,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
+    checked,
     enabled,
     authenticated,
     username,

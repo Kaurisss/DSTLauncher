@@ -78,7 +78,7 @@ async function retry(item) {
     <template #title>异地备份</template>
     <template #actions>
       <IconAction icon="plug" variant="outline" show-label="sm" label="测试已保存的备份目标" text="测试连接" :disabled="busy || !snapshot || (snapshot.kind === 'directory' ? !snapshot.directory : !snapshot.url)" @click="test" />
-      <IconAction v-if="draft" type="submit" form="backup-remote-settings" show-label icon="save" :label="busy ? '处理中…' : '保存异地备份设置'" :text="busy ? '处理中…' : '保存设置'" :disabled="busy" />
+      <IconAction v-if="draft" type="submit" form="backup-remote-settings" show-label icon="save" :label="busy ? '处理中…' : '保存异地备份设置'" :text="busy ? '处理中…' : '保存设置'" :reserve-labels="['保存设置', '处理中…']" :disabled="busy" />
       <Skeleton v-else-if="!error" class="h-7 w-[86px] rounded-lg" />
     </template>
     <p v-if="error" role="alert" class="mb-4 text-sm text-destructive">{{ error }}</p>
@@ -119,7 +119,7 @@ async function retry(item) {
         <li v-for="item in snapshot.results" :key="item.id" class="grid min-w-0 gap-2 border-t pt-3 first:border-t-0 first:pt-0">
           <div class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{{ rooms.list.find(room => room.id === item.room)?.name || `房间 ${item.room}` }}</span><Badge :variant="item.state === 'failed' ? 'destructive' : 'secondary'">{{ labels[item.state] }}</Badge></div>
           <span class="break-all text-xs text-muted-foreground">{{ item.name }}</span>
-          <div class="flex flex-wrap items-center justify-between gap-2"><time class="text-xs text-muted-foreground">{{ fmtTime(item.time) }}</time><Button v-if="item.state === 'failed'" size="sm" variant="outline" :disabled="busy || !snapshot.enabled" @click="retry(item)">重试同步</Button></div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><time class="text-xs text-muted-foreground tabular-nums">{{ fmtTime(item.time) }}</time><Button v-if="item.state === 'failed'" size="sm" variant="outline" :disabled="busy || !snapshot.enabled" @click="retry(item)">重试同步</Button></div>
           <p v-if="item.error" class="break-words text-sm text-destructive">{{ item.error }}</p>
         </li>
       </ul>

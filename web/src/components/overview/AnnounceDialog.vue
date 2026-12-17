@@ -72,6 +72,7 @@ async function submit() {
         show-label
         icon="megaphone"
         :label="busy ? '正在发送…' : '全服公告'"
+        :reserve-labels="['全服公告', '正在发送…']"
         :disabled="!canAnnounce"
       />
     </DialogTrigger>
@@ -97,12 +98,12 @@ async function submit() {
           />
           <FieldDescription class="text-xs">最多 500 字，按 Ctrl+Enter 发送。</FieldDescription>
         </Field>
-        <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+        <p :role="error ? 'alert' : undefined" class="min-h-5 text-sm leading-5 text-destructive">{{ error || '' }}</p>
         <DialogFooter>
           <DialogClose as-child>
             <IconAction type="button" variant="outline" show-label icon="x" label="取消" :disabled="busy" />
           </DialogClose>
-          <IconAction type="submit" show-label icon="send" :label="busy ? '发送中…' : '发送全服公告'" :text="busy ? '发送中…' : '发送公告'" :disabled="busy || !validMessage" />
+          <IconAction type="submit" show-label icon="send" :label="busy ? '发送中…' : '发送全服公告'" :text="busy ? '发送中…' : '发送公告'" :reserve-labels="['发送公告', '发送中…']" :disabled="busy || !validMessage" />
         </DialogFooter>
       </form>
     </DialogContent>
