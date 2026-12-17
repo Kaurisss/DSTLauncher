@@ -13,8 +13,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'submit', 'clear']);
 
 const expanded = ref(false);
+const instant = ref(false);
 const inputRef = ref(null);
 const formRef = ref(null);
+let instantFrame = 0;
 
 const hasValue = computed(() => Boolean(props.modelValue && props.modelValue.length > 0));
 const isExpanded = computed(() => expanded.value || hasValue.value);
@@ -25,11 +27,36 @@ watch(hasValue, value => {
   }
 });
 
-function openSearch() {
+function clearInstantFrame() {
+  if (instantFrame) {
+    window.cancelAnimationFrame(instantFrame);
+    instantFrame = 0;
+  }
+}
+
+function openSearch({ instant: isInstant = false } = {}) {
+  clearInstantFrame();
+  instant.value = isInstant;
   expanded.value = true;
+  if (isInstant) {
+    instantFrame = window.requestAnimationFrame(() => {
+      instantFrame = window.requestAnimationFrame(() => {
+        instantFrame = 0;
+        instant.value = false;
+      });
+    });
+  }
   nextTick(() => {
     inputRef.value?.focus();
   });
+}
+
+function onTriggerClick() {
+  if (!isExpanded.value) {
+    openSearch();
+    return;
+  }
+  inputRef.value?.focus();
 }
 
 function collapseSearch() {
@@ -81,7 +108,7 @@ function onGlobalKeydown(e) {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName) || target?.isContentEditable) return;
   if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
   e.preventDefault();
-  openSearch();
+  openSearch({ instant: true });
 }
 
 onMounted(() => {
@@ -89,180 +116,212 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  clearInstantFrame();
   document.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
 
 <template>
   <div class="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-panel">
-    <div class="ui-floating-search-shell relative flex h-10 items-center justify-center" :class="{ 'is-expanded': isExpanded }">
-      <button
-        type="button"
-        class="ui-floating-search-fab flex size-10 items-center justify-center rounded-full"
-        :aria-label="label"
-        :aria-expanded="isExpanded"
-        :title="`${label} (/)`"
-        :tabindex="isExpanded ? -1 : 0"
-        @click="openSearch"
+    <div class="ui-floating-search-shell">
+      <div
+        class="ui-floating-search-pill"
+        :class="{ 'is-expanded': isExpanded, 'has-value': hasValue }"
+        :data-instant="instant ? '' : null"
       >
-        <PhMagnifyingGlass class="size-4" aria-hidden="true" />
-      </button>
-
-      <form
-        ref="formRef"
-        role="search"
-        class="ui-floating-search-bar absolute inset-0 flex h-10 items-center rounded-full"
-        :class="{ 'has-value': hasValue }"
-        @submit.prevent="onSubmit"
-        @focusout="onFocusOut"
-      >
-        <button
-          type="button"
-          class="ui-floating-search-icon flex size-10 shrink-0 items-center justify-center rounded-full"
-          :aria-label="label"
-          :tabindex="-1"
-          @mousedown.prevent
-          @click="openSearch"
+        <form
+          ref="formRef"
+          role="search"
+          class="ui-floating-search-track"
+          @submit.prevent="onSubmit"
+          @focusout="onFocusOut"
         >
-          <PhMagnifyingGlass class="size-4" aria-hidden="true" />
-        </button>
-        <input
-          :id="inputId || undefined"
-          ref="inputRef"
-          :value="modelValue"
-          type="search"
-          class="ui-floating-search-input h-full min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
-          :aria-label="label"
-          :placeholder="placeholder"
-          :maxlength="maxlength || undefined"
-          :tabindex="isExpanded ? 0 : -1"
-          @input="onInput"
-          @keydown.escape.prevent="onEscape"
-        />
-        <button
-          type="button"
-          class="ui-floating-search-close mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground"
-          :aria-label="hasValue ? '清空搜索' : '收起搜索'"
-          :tabindex="isExpanded ? 0 : -1"
-          @mousedown.prevent
-          @click="onCloseClick"
-        >
-          <PhX class="size-3.5" aria-hidden="true" />
-        </button>
-      </form>
+          <button
+            type="button"
+            class="ui-floating-search-trigger"
+            :aria-label="label"
+            :aria-expanded="isExpanded"
+            :title="`${label} (/)`"
+            :tabindex="isExpanded ? -1 : 0"
+            @mousedown="isExpanded ? $event.preventDefault() : null"
+            @click="onTriggerClick"
+          >
+            <PhMagnifyingGlass class="size-4" aria-hidden="true" />
+          </button>
+          <input
+            :id="inputId || undefined"
+            ref="inputRef"
+            :value="modelValue"
+            type="search"
+            class="ui-floating-search-input h-full min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+            :aria-label="label"
+            :aria-hidden="!isExpanded"
+            :placeholder="placeholder"
+            :maxlength="maxlength || undefined"
+            :tabindex="isExpanded ? 0 : -1"
+            @input="onInput"
+            @keydown.escape.prevent="onEscape"
+          />
+          <button
+            type="button"
+            class="ui-floating-search-close mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground"
+            :aria-label="hasValue ? '清空搜索' : '收起搜索'"
+            :aria-hidden="!isExpanded"
+            :tabindex="isExpanded ? 0 : -1"
+            @mousedown.prevent
+            @click="onCloseClick"
+          >
+            <PhX class="size-3.5" aria-hidden="true" />
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .ui-floating-search-shell {
+  display: flex;
+  justify-content: center;
   width: min(360px, 100%);
   pointer-events: none;
 }
 
-.ui-floating-search-fab {
+.ui-floating-search-pill {
   position: relative;
-  pointer-events: auto;
-  cursor: pointer;
-  color: var(--muted-foreground);
-  border: 1px solid color-mix(in oklch, var(--border) 92%, var(--foreground) 6%);
-  background: color-mix(in oklch, var(--card) 84%, transparent);
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--border) 92%, var(--foreground) 6%);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--elevation-md);
-  opacity: 1;
-  visibility: visible;
-  transform: scale(1);
-  transition:
-    opacity 140ms ease-out,
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 0s;
-}
-
-.ui-floating-search-shell.is-expanded .ui-floating-search-fab {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: scale(0.85);
-  transition:
-    opacity 120ms ease-out,
-    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 140ms;
-}
-
-.ui-floating-search-bar {
-  pointer-events: none;
-  border: 1px solid color-mix(in oklch, var(--border) 92%, var(--foreground) 6%);
-  background: color-mix(in oklch, var(--card) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--elevation-md);
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(0.88, 0.94);
-  transition:
-    opacity 140ms ease-out,
-    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 180ms;
-}
-
-.ui-floating-search-shell.is-expanded .ui-floating-search-bar {
+  contain: layout style;
   pointer-events: auto;
-  opacity: 1;
-  visibility: visible;
-  transform: scale(1, 1);
   transition:
-    opacity 150ms ease-out,
-    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 0s;
+    width 200ms var(--ease-out),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
 }
 
-.ui-floating-search-bar::after {
+.ui-floating-search-pill.is-expanded {
+  width: 100%;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  transition:
+    width 240ms var(--ease-out),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.ui-floating-search-pill::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms ease-out;
+  transition: opacity 150ms ease-out;
 }
 
-.ui-floating-search-bar:focus-within {
+.ui-floating-search-pill.is-expanded:focus-within {
   border-color: var(--ring);
 }
 
-.ui-floating-search-bar:focus-within::after {
+.ui-floating-search-pill.is-expanded:focus-within::after {
   opacity: 1;
 }
 
-.ui-floating-search-icon {
-  color: var(--foreground);
-  cursor: pointer;
+.ui-floating-search-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
+.ui-floating-search-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.ui-floating-search-pill.is-expanded .ui-floating-search-trigger {
+  color: var(--foreground);
+}
+
+.ui-floating-search-input,
 .ui-floating-search-close {
-  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-4px);
+  transition:
+    opacity 90ms ease-out 0ms,
+    transform 90ms ease-out 0ms,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.ui-floating-search-pill.is-expanded .ui-floating-search-input,
+.ui-floating-search-pill.is-expanded .ui-floating-search-close {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+  transition:
+    opacity 140ms ease-out 60ms,
+    transform 180ms var(--ease-out) 60ms,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.ui-floating-search-pill.has-value .ui-floating-search-close {
+  color: var(--foreground);
+}
+
+.ui-floating-search-pill[data-instant],
+.ui-floating-search-pill[data-instant] .ui-floating-search-input,
+.ui-floating-search-pill[data-instant] .ui-floating-search-close {
+  transition-duration: 0ms;
+  transition-delay: 0ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ui-floating-search-fab:hover {
-    border-color: color-mix(in oklch, var(--border) 70%, var(--foreground) 16%);
-    background: color-mix(in oklch, var(--card) 92%, transparent);
+  .ui-floating-search-pill:not(.is-expanded):hover {
+    border-color: color-mix(in srgb, var(--border) 70%, var(--foreground) 16%);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+  }
+  .ui-floating-search-pill:not(.is-expanded):hover .ui-floating-search-trigger {
     color: var(--foreground);
   }
   .ui-floating-search-close:hover {
-    background: color-mix(in oklch, var(--muted) 80%, transparent);
+    background: color-mix(in srgb, var(--muted) 80%, transparent);
     color: var(--foreground);
   }
 }
 
-.ui-floating-search-fab:active,
-.ui-floating-search-close:active {
-  transform: scale(0.95);
+.ui-floating-search-pill:not(.is-expanded):active {
+  transform: scale(0.96);
 }
 
-.ui-floating-search-fab:focus-visible,
+.ui-floating-search-pill.is-expanded .ui-floating-search-close:active {
+  transform: scale(0.95);
+  transition: transform 120ms var(--ease-out) 0ms, color 150ms ease, background-color 150ms ease;
+}
+
+.ui-floating-search-trigger:focus-visible,
 .ui-floating-search-close:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -274,11 +333,23 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-floating-search-fab,
-  .ui-floating-search-bar,
-  .ui-floating-search-bar::after,
-  .ui-floating-search-close {
-    transition: none;
+  .ui-floating-search-pill,
+  .ui-floating-search-pill.is-expanded {
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .ui-floating-search-pill:not(.is-expanded):active {
+    transform: none;
+  }
+  .ui-floating-search-input,
+  .ui-floating-search-close,
+  .ui-floating-search-pill.is-expanded .ui-floating-search-input,
+  .ui-floating-search-pill.is-expanded .ui-floating-search-close,
+  .ui-floating-search-pill.is-expanded .ui-floating-search-close:active {
+    transform: none;
+    transition: opacity 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+  .ui-floating-search-pill::after {
+    transition: opacity 150ms ease;
   }
 }
 </style>
