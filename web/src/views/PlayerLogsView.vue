@@ -296,7 +296,7 @@ async function blockPlayer(entry) {
           <UiToolbar aria-label="玩家日志工具栏" leading-class="overflow-hidden">
             <template #default="{ width }">
               <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
-                <TabsList aria-label="玩家管理标签" class="h-8 p-tight">
+                <TabsList aria-label="玩家管理标签" class="p-tight group-data-horizontal/tabs:h-7">
                   <TabsTrigger
                     v-for="item in sections"
                     :key="item.key"
@@ -308,7 +308,7 @@ async function blockPlayer(entry) {
                 </TabsList>
               </Tabs>
               <Select v-else v-model="activeSection">
-                <SelectTrigger aria-label="玩家管理标签" class="h-8 w-auto min-w-[96px] shrink-0 text-xs">
+                <SelectTrigger aria-label="玩家管理标签" size="sm" class="w-auto min-w-[96px] shrink-0 py-0 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper" align="start">
@@ -319,7 +319,7 @@ async function blockPlayer(entry) {
               </Select>
               <Separator v-if="width >= 640" orientation="vertical" class="h-4 shrink-0" />
               <Select v-model="shard" :disabled="!shards.length">
-                <SelectTrigger id="chat_shard" aria-label="记录分片" class="h-8 w-auto min-w-[74px] shrink-0 rounded-lg px-related text-xs shadow-none"><SelectValue placeholder="选择分片" /></SelectTrigger>
+                <SelectTrigger id="chat_shard" aria-label="记录分片" size="sm" class="w-auto min-w-[74px] shrink-0 rounded-md px-related py-0 text-xs shadow-none"><SelectValue placeholder="选择分片" /></SelectTrigger>
                 <SelectContent position="popper" align="start">
                   <SelectGroup>
                     <SelectItem v-for="item in shards" :key="item.name" :value="item.name">{{ roomShardLabel(rooms.current, item) }}{{ item.disabled ? '（停用）' : '' }}</SelectItem>
@@ -327,7 +327,7 @@ async function blockPlayer(entry) {
                 </SelectContent>
               </Select>
               <Select v-model="kind">
-                <SelectTrigger id="chat_kind" aria-label="记录类型" class="h-8 w-auto min-w-[84px] shrink-0 rounded-lg px-related text-xs shadow-none"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="chat_kind" aria-label="记录类型" size="sm" class="w-auto min-w-[84px] shrink-0 rounded-md px-related py-0 text-xs shadow-none"><SelectValue /></SelectTrigger>
                 <SelectContent position="popper" align="start">
                   <SelectGroup><SelectItem v-for="(label, key) in labels" :key="key" :value="key">{{ label }}</SelectItem></SelectGroup>
                 </SelectContent>
@@ -559,7 +559,7 @@ async function blockPlayer(entry) {
       <UiToolbar aria-label="名单工具栏" leading-class="overflow-hidden">
         <template #default="{ width }">
           <Tabs v-if="width >= 640" v-model="activeSection" class="shrink-0">
-            <TabsList aria-label="玩家管理标签" class="h-8 p-tight">
+            <TabsList aria-label="玩家管理标签" class="p-tight group-data-horizontal/tabs:h-7">
               <TabsTrigger
                 v-for="item in sections"
                 :key="item.key"
@@ -571,7 +571,7 @@ async function blockPlayer(entry) {
             </TabsList>
           </Tabs>
           <Select v-else v-model="activeSection">
-            <SelectTrigger aria-label="玩家管理标签" class="h-8 w-auto min-w-[96px] shrink-0 text-xs">
+            <SelectTrigger aria-label="玩家管理标签" size="sm" class="w-auto min-w-[96px] shrink-0 py-0 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="start">

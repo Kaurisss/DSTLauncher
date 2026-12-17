@@ -15,7 +15,6 @@ import UiCard from '@/components/ui/UiCard.vue';
 import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/ui/IconAction.vue';
 import UiFloatingSearch from '@/components/ui/UiFloatingSearch.vue';
@@ -660,7 +659,7 @@ onMounted(() => selectShard(rooms.shards[0]));
               </TabsTrigger>
             </TabsList>
             <Select v-else :model-value="shard" :disabled="saving" @update:model-value="selectShard">
-              <SelectTrigger aria-label="配置分片" class="h-8 w-auto min-w-[84px] max-w-[180px] shrink-0 rounded-lg px-related text-xs shadow-none">
+              <SelectTrigger aria-label="配置分片" size="sm" class="w-auto min-w-[84px] max-w-[180px] shrink-0 rounded-md px-related py-0 text-xs shadow-none">
                 <SelectValue as-child>
                   <span class="flex min-w-0 items-center gap-related">
                     <span v-if="isShardDirty(shard)" class="shard-tab-dirty" aria-hidden="true" />
@@ -681,11 +680,9 @@ onMounted(() => selectShard(rooms.shards[0]));
               </SelectContent>
             </Select>
           </template>
-          <Skeleton v-else-if="isInitialLoading" class="h-8 w-28 shrink-0 rounded-lg" aria-hidden="true" />
+          <Skeleton v-else-if="isInitialLoading" class="h-7 w-28 shrink-0 rounded-md" aria-hidden="true" />
 
           <template v-if="view">
-            <Badge v-if="width >= 900" variant="outline" class="world-type-label shrink-0 rounded-md">{{ worldLabel }}</Badge>
-
             <template v-if="!loadError">
               <div
                 v-if="width >= 640"
@@ -728,7 +725,7 @@ onMounted(() => selectShard(rooms.shards[0]));
                 </button>
               </div>
               <Select v-else :model-value="category" @update:model-value="pickCategory">
-                <SelectTrigger aria-label="配置类别" class="h-8 w-auto shrink-0 rounded-lg px-related text-xs shadow-none">
+                <SelectTrigger aria-label="配置类别" size="sm" class="w-auto shrink-0 rounded-md px-related py-0 text-xs shadow-none">
                   <SelectValue as-child>
                     <span class="flex items-center gap-tight whitespace-nowrap">
                       <PhLockSimple v-if="worldGenerated && category === 'worldgen'" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -755,7 +752,7 @@ onMounted(() => selectShard(rooms.shards[0]));
                     type="button"
                     variant="outline"
                     size="icon-sm"
-                    class="size-8 shrink-0 rounded-lg shadow-none"
+                    class="size-7 shrink-0 rounded-md shadow-none"
                     :class="onlyChanged ? 'world-filter-active' : 'text-muted-foreground'"
                     aria-label="只看已改动"
                     :aria-pressed="onlyChanged"
@@ -769,9 +766,8 @@ onMounted(() => selectShard(rooms.shards[0]));
             </template>
           </template>
           <template v-else-if="isInitialLoading">
-            <Skeleton v-if="width >= 900" class="h-5 w-14 shrink-0 rounded-md" aria-hidden="true" />
-            <Skeleton class="h-8 shrink-0 rounded-lg" :class="width >= 640 ? 'w-44' : 'w-24'" aria-hidden="true" />
-            <Skeleton class="shrink-0 rounded-lg" :class="width >= 820 ? 'h-5 w-24' : 'size-8'" aria-hidden="true" />
+            <Skeleton class="h-7 shrink-0 rounded-md" :class="width >= 640 ? 'w-44' : 'w-24'" aria-hidden="true" />
+            <Skeleton class="shrink-0 rounded-md" :class="width >= 820 ? 'h-5 w-24' : 'size-7'" aria-hidden="true" />
           </template>
         </template>
 
@@ -779,7 +775,7 @@ onMounted(() => selectShard(rooms.shards[0]));
           <template v-if="view">
             <PopoverRoot :key="shard">
               <PopoverTrigger as-child>
-                <Button variant="ghost" size="icon-sm" class="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground" aria-label="路径与说明" title="路径与说明">
+                <Button variant="ghost" size="icon-sm" class="size-7 shrink-0 rounded-md text-muted-foreground hover:text-foreground" aria-label="路径与说明" title="路径与说明">
                   <Icon name="info" size="16" />
                 </Button>
               </PopoverTrigger>
@@ -799,7 +795,7 @@ onMounted(() => selectShard(rooms.shards[0]));
               </PopoverPortal>
             </PopoverRoot>
             <IconAction variant="outline" :show-label="width >= 960" icon="undo" label="重置" :disabled="!canReset || frozen || loading || saving" @click="resetAll" />
-            <Button size="sm" class="h-8 shrink-0 gap-related rounded-lg px-group text-xs" :disabled="!dirty || frozen || loading || saving" @click="save">
+            <Button size="sm" class="h-7 shrink-0 gap-related rounded-md px-group text-xs" :disabled="!dirty || frozen || loading || saving" @click="save">
               <PhFloppyDisk class="size-3.5" aria-hidden="true" />
               <span class="button-labels">
                 <span>{{ saving ? '保存中…' : '保存' }}</span>
@@ -813,9 +809,9 @@ onMounted(() => selectShard(rooms.shards[0]));
             </Button>
           </template>
           <template v-else-if="isInitialLoading">
-            <Skeleton class="size-8 shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton class="size-7 shrink-0 rounded-md" aria-hidden="true" />
             <Skeleton class="h-7 shrink-0 rounded-md" :class="width >= 960 ? 'w-[60px]' : 'w-7'" aria-hidden="true" />
-            <Skeleton class="h-8 w-[100px] shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton class="h-7 w-[100px] shrink-0 rounded-md" aria-hidden="true" />
           </template>
         </template>
       </UiToolbar>

@@ -522,7 +522,7 @@ watch([() => rooms.current?.id, shard], ([id], [prevId] = []) => {
         <UiToolbar aria-label="模组工具栏" leading-class="mods-toolbar-left overflow-hidden" actions-class="mods-toolbar-actions">
           <template #default="{ width }">
             <Select v-if="rooms.current" v-model="shard" :disabled="configOpen || busyItems.length > 0 || workshopOpen || queueing || pendingIds.length > 0">
-              <SelectTrigger aria-label="模组分片" class="h-8 w-[84px] shrink-0 rounded-lg px-related text-xs shadow-none">
+              <SelectTrigger aria-label="模组分片" size="sm" class="w-[84px] shrink-0 rounded-md px-related py-0 text-xs shadow-none">
                 <SelectValue placeholder="选择分片" />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
@@ -531,14 +531,14 @@ watch([() => rooms.current?.id, shard], ([id], [prevId] = []) => {
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <Skeleton v-else-if="!rooms.loaded" class="h-8 w-[84px] shrink-0 rounded-lg" aria-hidden="true" />
+            <Skeleton v-else-if="!rooms.loaded" class="h-7 w-[84px] shrink-0 rounded-md" aria-hidden="true" />
             <div v-if="width >= 760" class="seg mods-filters shrink-0" role="group" aria-label="模组状态">
               <button v-for="item in statusFilters" :key="item.value" type="button" class="seg-btn" :class="{ 'is-active': filter === item.value }" :aria-pressed="filter === item.value" @click="filter = item.value">
                 {{ item.label }} <span class="tabular-nums">({{ item.count }})</span>
               </button>
             </div>
             <Select v-else v-model="filter">
-              <SelectTrigger aria-label="模组状态" class="h-8 w-auto min-w-[92px] shrink-0 rounded-lg px-related text-xs shadow-none">
+              <SelectTrigger aria-label="模组状态" size="sm" class="w-auto min-w-[92px] shrink-0 rounded-md px-related py-0 text-xs shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper" align="start">

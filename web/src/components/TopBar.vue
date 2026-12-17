@@ -78,7 +78,7 @@ function onTheme() {
           id="roomSelect"
           aria-label="房间"
           size="sm"
-          class="h-7.5 w-[184px] rounded-lg border-border bg-background px-related text-xs shadow-none hover:bg-muted/60 sm:w-[296px] md:w-[340px]"
+          class="w-[184px] rounded-md border-border bg-background px-related py-0 text-xs shadow-none hover:bg-muted/60 sm:w-[296px] md:w-[340px]"
         >
           <SelectValue as-child>
             <span class="flex min-w-0 flex-1 items-center gap-related">
@@ -125,7 +125,7 @@ function onTheme() {
           <Button
             variant="outline"
             size="icon-sm"
-            class="size-7.5 shrink-0 rounded-lg border-border bg-background text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+            class="size-7 shrink-0 rounded-md border-border bg-background text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
             aria-label="切换主题"
             @click="onTheme"
           >
